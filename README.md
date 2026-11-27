@@ -91,6 +91,7 @@ A fonte original é [o cardápio público da loja](https://loja.neemo.com.br/pas
 - [Identidade visual](audit/BRAND-ASSETS.md)
 - [Fotos e créditos](audit/IMAGE-CREDITS.md)
 - [Restaurante e avaliações](audit/GOOGLE-CONTENT.md)
+- [Auditoria de consumo de recursos e plano de otimização](docs/AUDITORIA_RECURSOS.md)
 - Rota `/conferencia/`: registro histórico dos dados de origem.
 
 As pendências originais de Guaraná Lata, Frango Empanado, Filet à Moda da casa e HAPPY PIZZA são importadas com bloqueio de compra. O administrador deve conferir os dados antes de liberar cada produto. Descrições incompletas não são preenchidas automaticamente.
