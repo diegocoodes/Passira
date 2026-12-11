@@ -126,6 +126,18 @@ Para validar os serviços no MySQL/MariaDB, forneça `TEST_MYSQL_URL` apenas ao 
 As senhas são armazenadas como hashes scrypt com salt. As sessões duram 24 horas e usam cookies HttpOnly, SameSite estrito e Secure em produção. Alterar a senha encerra todas as sessões. As APIs administrativas verificam autenticação e origem das alterações; tentativas de login e criação de pedidos têm limitação de frequência.
 ## Recursos da loja e do painel
 
+### Meta Pixel
+
+O Pixel `1464091732348995` envia `PageView` no cardápio, nos produtos e na página de conferência. A integração acompanha a navegação do Next.js sem reinicializar o SDK nem duplicar o evento. O carregamento acontece depois da hidratação, com o nonce da CSP. Sem JavaScript, a imagem `noscript` faz o registro nas mesmas páginas públicas.
+
+O painel, as páginas de conta, o checkout e os links privados de acompanhamento ficam fora do rastreamento. A configuração automática de interações da Meta e o rastreamento automático do histórico estão desativados; os eventos são controlados pelo componente para manter esse escopo. A integração não acrescenta os dados pessoais da conta aos eventos.
+
+A CSP permite os scripts de `connect.facebook.net` e as conexões da Meta em `connect.facebook.net` e `www.facebook.com` nas páginas públicas. Scripts continuam sujeitos à autorização por nonce, e a proteção contra inclusão do site em frames permanece ativa.
+
+Para conferir, abra **Testar eventos** no Gerenciador de Eventos da Meta, selecione o Pixel e visite `https://restaurantepassira.com.br/`. Confira `PageView` e, ao abrir um produto, uma nova visualização. Extensões que bloqueiam anúncios, configurações de privacidade e restrições de cookies do navegador podem impedir a comunicação com a Meta. A loja continua funcionando quando o SDK é bloqueado.
+
+Os testes `tests/browser/meta-pixel.spec.ts` usam um SDK simulado e interceptam os eventos, sem gerar tráfego de teste para a Meta.
+
 ### Registros do sistema
 
 Abra **Registros** no painel para consultar eventos por período, área, nível, responsável, referência ou código de solicitação. Os horários seguem America/Recife. A lista mostra até 50 eventos por página; **Exportar CSV** baixa os primeiros 5.000 eventos dos filtros aplicados, com acentos e separador ponto e vírgula. Para volumes maiores, consulte períodos menores. A exportação também gera um evento.

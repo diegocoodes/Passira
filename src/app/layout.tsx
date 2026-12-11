@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { headers } from 'next/headers';
 import { MenuProvider } from '@/components/menu-provider';
 import { getCatalog } from '@/server/catalog';
 import { currentCustomer } from '@/server/customer-auth';
 import { AccountProvider } from '@/components/account-provider';
+import { MetaPixel } from '@/components/meta-pixel';
 import './globals.css';
 import './brand.css';
 import './storefront-sections.css';
@@ -22,5 +24,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   await connection();
   const catalog = await getCatalog();
   const user = await currentCustomer();
-  return <html lang="pt-BR" data-type="place" data-scroll-behavior="smooth"><body><meta name="page-type" content="place" /><meta name="site-kind" content="other" /><meta name="page-kind" content="place" /><AccountProvider initialUser={user}><MenuProvider initial={catalog}>{children}</MenuProvider></AccountProvider></body></html>;
+  const nonce = (await headers()).get('x-nonce') || undefined;
+  return <html lang="pt-BR" data-type="place" data-scroll-behavior="smooth"><body><meta name="page-type" content="place" /><meta name="site-kind" content="other" /><meta name="page-kind" content="place" /><AccountProvider initialUser={user}><MenuProvider initial={catalog}>{children}</MenuProvider></AccountProvider><MetaPixel nonce={nonce} /></body></html>;
 }
