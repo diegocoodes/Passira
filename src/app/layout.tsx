@@ -19,7 +19,11 @@ import './menu-categories.css';
 import './storefront-opening.css';
 import './house-reviews.css';
 import './customer-account.css';
-export const metadata: Metadata = { title: 'Passira San Martin | Pizzaria e Restaurante', description: 'O cardápio da Passira San Martin: pizzas, pratos para compartilhar, petiscos e bebidas. Monte seu pedido para retirada ou entrega.' };
+export const metadata: Metadata = {
+  title: 'Passira San Martin | Pizzaria e Restaurante',
+  description: 'O cardápio da Passira San Martin: pizzas, pratos para compartilhar, petiscos e bebidas. Monte seu pedido para retirada ou entrega.',
+  other: { 'facebook-domain-verification': '2sg0rfsbk66osjo4x86e91ist33itx' },
+};
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
   const catalog = await getCatalog();
