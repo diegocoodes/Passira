@@ -6,6 +6,7 @@ import { getProductImage } from '@/data/illustrative-images';
 import type { CartItem, GroupSelection, ItemConfiguration, Product } from '@/data/types';
 import { useCart } from '@/lib/cart';
 import { brl } from '@/lib/format';
+import { metaCheckoutId, metaCommerce, trackMetaEvent } from '@/lib/meta-events';
 
 import { Quantity } from './quantity';
 import { MethodChoice } from './cart';
@@ -42,7 +43,19 @@ export function ProductCustomizer({ product, edit, added }: { product: Product; 
       return { ...c, selections: [...c.selections.filter(s => !(s.scope === requirement.scope && s.ownerId === requirement.ownerId && s.groupId === requirement.groupId)), selection] };
     });
   };
-  return <form className="product-detail" onSubmit={event => { event.preventDefault(); setTried(true); if (calculateItem(config, method).cents === null) return; add(config, quantity, edit?.id); added(config, quantity); }}>
+  return <form className="product-detail" onSubmit={event => {
+    event.preventDefault(); setTried(true);
+    const unitCents = calculateItem(config, method).cents;
+    if (unitCents === null) return;
+    if (!useCart.getState().items.length) metaCheckoutId(true);
+    add(config, quantity, edit?.id);
+    const increase = edit ? quantity - edit.quantity : quantity;
+    if (increase > 0) {
+      const data = metaCommerce([{ productId: product.id, quantity: increase, unitCents }]);
+      if (data) trackMetaEvent('AddToCart', { ...data, content_name: product.name });
+    }
+    added(config, quantity);
+  }}>
     <div className={`product-detail-visual ${product.categoryId === '274513' ? 'product-detail-drink' : ''}`}>
       <div className="product-cover-wrap"><span className="product-photo-badge"><UtensilsCrossed size={15} />Passira San Martin</span><img className="product-cover" src={photo.src} alt={`${photo.illustrative ? 'Foto ilustrativa de ' : ''}${product.name.trim()}`} width={640} height={480} fetchPriority="high" decoding="async" />{photo.illustrative && <span className="photo-label">Foto ilustrativa</span>}</div>
       <div className="product-detail-caption"><ChefHat size={28} strokeWidth={1.5} /><p><strong>Seu próximo favorito.</strong><span>Escolha os detalhes. A gente cuida do sabor.</span></p></div>

@@ -7,6 +7,7 @@ import { requestJson } from '@/lib/api-client';
 import { formatCpf, formatPhone } from '@/lib/format';
 import { accountLoginHref } from '@/lib/account';
 import { AccountHeader } from './account-header';
+import { trackMetaEvent } from '@/lib/meta-events';
 
 export function CustomerLogin({ register = false, destination }: { register?: boolean; destination: string }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [visible, setVisible] = useState(false);
@@ -25,6 +26,7 @@ export function CustomerLogin({ register = false, destination }: { register?: bo
         try {
           const data = { email: String(form.get('email') || '').trim(), password: String(form.get('password') || ''), ...(register ? { name: String(form.get('name') || '').trim(), phone, cpf } : {}) };
           await requestJson(`/api/account/${register ? 'register' : 'login'}/`, { method: 'POST', body: JSON.stringify(data) });
+          if (register) trackMetaEvent('Lead', { content_name: 'Cadastro concluído' }, { onceKey: `lead.${crypto.randomUUID()}`, afterNavigation: true });
           window.location.assign(destination);
         } catch (error) { setError(error instanceof Error ? error.message : 'Não foi possível entrar. Tente novamente.'); setBusy(false); }
       }} aria-busy={busy}>

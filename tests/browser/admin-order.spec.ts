@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 const origin = 'http://127.0.0.1:3100';
 
 test('administrator manages products and the customer follows a real numbered order', async ({ page, browser, request }) => {

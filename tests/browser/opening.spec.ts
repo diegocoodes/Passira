@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 
 for (const width of [390, 1440]) {
   test(`pizzeria opening reveals the store automatically and plays once per tab at ${width}px`, async ({ page }) => {

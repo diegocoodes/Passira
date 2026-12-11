@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 import type { StorefrontContent } from '../../src/lib/storefront-content';
 
 const origin = 'http://127.0.0.1:3100';

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 
 test('menu previews ten products and expands every enabled category without duplicate products', async ({ page, request }) => {
   const catalog = await (await request.get('/api/menu/')).json();

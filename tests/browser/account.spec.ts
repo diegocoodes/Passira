@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 const origin = 'http://127.0.0.1:3100';
 
 test('guest order submission and private account endpoints require a customer session', async ({ page, request }) => {

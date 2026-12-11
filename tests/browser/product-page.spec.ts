@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 import type { Catalog } from '../../src/data/types';
 import { signInCustomer } from './helpers/customer';
 

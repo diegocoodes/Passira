@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 
 const origin = 'http://127.0.0.1:3100';
 const credentials = { email: 'teste@passira.local', password: 'senha-apenas-para-testes-123456' };

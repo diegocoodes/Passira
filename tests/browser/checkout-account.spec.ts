@@ -1,4 +1,4 @@
-import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+import { test, expect, type Page, type APIRequestContext } from './helpers/fixtures';
 import { blankCustomer } from '../../src/lib/account';
 import { signInCustomer } from './helpers/customer';
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures';
 import { signInCustomer } from './helpers/customer';
 
 test.beforeEach(async ({ page }) => {

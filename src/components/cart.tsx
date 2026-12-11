@@ -16,6 +16,7 @@ import { useAccount } from './account-provider';
 import type { PostalAddress } from '@/server/postal-code';
 import { RepeatOrderButton } from './repeat-order-button';
 import { CartNotice } from './cart-notice';
+import { metaCheckoutId, metaCommerce, trackMetaEvent, trackMetaPurchase } from '@/lib/meta-events';
 
 export function MethodChoice() {
   const method = useCart(s => s.method), setMethod = useCart(s => s.setMethod);
@@ -26,9 +27,15 @@ export function CartRows() {
   const items = useCart(s => s.items), method = useCart(s => s.method), quantity = useCart(s => s.quantity), remove = useCart(s => s.remove);
   const totals = cartTotals(items, method, '');
   return <div className="cart-rows">{totals.rows.map(({ item, cents, error }) => { const p = productById[item.productId]; return <article className="cart-row" key={item.id}>
-    <div className="cart-row-top"><strong>{p?.name ?? 'Produto indisponível'}</strong><button className="icon-button small" aria-label={`Remover ${p?.name ?? 'item'}`} onClick={() => remove(item.id)}><Trash2 size={16} /></button></div>
+    <div className="cart-row-top"><strong>{p?.name ?? 'Produto indisponível'}</strong><button className="icon-button small" aria-label={`Remover ${p?.name ?? 'item'}`} onClick={() => { remove(item.id); if (!useCart.getState().items.length) metaCheckoutId(true); }}><Trash2 size={16} /></button></div>
     <div className="cart-item-details">{itemDetails(item).map((t, i) => <p key={i}>{t}</p>)}</div>{error && <p className="form-error">{error}</p>}
-    <div className="cart-row-bottom"><div className="row-actions"><Quantity value={item.quantity} label={`quantidade de ${p?.name.trim() ?? 'item'}`} change={n => quantity(item.id, n)} />{p && <Link className="text-button" href={`/produto/${p.id}/?editar=${encodeURIComponent(item.id)}`} aria-label={`Editar ${p.name.trim()}`}><Pencil size={14} /></Link>}</div><strong>{cents === null ? 'Revisar' : brl(cents * item.quantity)}</strong></div>
+    <div className="cart-row-bottom"><div className="row-actions"><Quantity value={item.quantity} label={`quantidade de ${p?.name.trim() ?? 'item'}`} change={n => {
+      quantity(item.id, n);
+      if (n > item.quantity && cents !== null && !error) {
+        const data = metaCommerce([{ productId: item.productId, quantity: n - item.quantity, unitCents: cents }]);
+        if (data) trackMetaEvent('AddToCart', data);
+      }
+    }} />{p && <Link className="text-button" href={`/produto/${p.id}/?editar=${encodeURIComponent(item.id)}`} aria-label={`Editar ${p.name.trim()}`}><Pencil size={14} /></Link>}</div><strong>{cents === null ? 'Revisar' : brl(cents * item.quantity)}</strong></div>
   </article>; })}</div>;
 }
 export function EmptyCart() { return <div className="empty-cart"><div className="empty-icon"><ShoppingBag size={31} strokeWidth={1.2} /></div><h3>Seu pedido está vazio</h3><p>Adicione itens do cardápio para começar.</p></div>; }
@@ -103,6 +110,16 @@ export function Checkout({ initialStep = 'cart' }: { initialStep?: 'cart' | 'det
     heading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [step]);
   const totals = cartTotals(items, method, customer.neighborhood, now);
+  useEffect(() => {
+    if (order || !items.length || totals.hasErrors) return;
+    const data = metaCommerce(totals.rows.map(row => ({ productId: row.item.productId, quantity: row.item.quantity, unitCents: row.cents })));
+    if (!data) return;
+    const journey = metaCheckoutId();
+    trackMetaEvent('InitiateCheckout', data, { onceKey: `checkout.${journey}` });
+    if (step === 'review' && totals.total !== null && user) {
+      trackMetaEvent('AddPaymentInfo', { ...data, value: totals.total / 100, payment_method: customer.payment }, { onceKey: `payment.${journey}.${customer.payment}` });
+    }
+  }, [order, items, totals.hasErrors, totals.total, step, customer.payment, user]);
   const continueToDetails = async () => {
     if (checkingAccount || totals.hasErrors) return;
     setCheckingAccount(true); setError('');
@@ -157,6 +174,8 @@ export function Checkout({ initialStep = 'cart' }: { initialStep?: 'cart' | 'det
       try { const previous = JSON.parse(sessionStorage.getItem('passira-pending-order') || 'null'); if (previous?.accountId === user.id && previous?.payload === serialized) requestKey = previous.key; } catch {}
       sessionStorage.setItem('passira-pending-order', JSON.stringify({ key: requestKey, payload: serialized, accountId: user.id }));
       const saved = await requestJson<Order>('/api/orders/', { method: 'POST', body: JSON.stringify({ ...payload, requestKey }) });
+      trackMetaPurchase(saved);
+      metaCheckoutId(true);
       saveOrder(saved); setOrder(saved); sessionStorage.removeItem('passira-pending-order');
       const destination = whatsappLink(saved);
       try {

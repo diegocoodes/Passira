@@ -132,13 +132,28 @@ O Pixel `1464091732348995` envia `PageView` no cardápio, nos produtos e na pág
 
 As visualizações usam `trackSingle` para direcionar os eventos ao Pixel e permitir novos PageViews durante a navegação interna. A biblioteca da Meta aplica seus próprios filtros de robôs e tratamento de URLs; em testes com o SDK real, as URLs de produtos foram reduzidas ao domínio pela Meta.
 
-O painel, as páginas de conta, o checkout e os links privados de acompanhamento ficam fora do rastreamento. A configuração automática de interações da Meta e o rastreamento automático do histórico estão desativados; os eventos são controlados pelo componente para manter esse escopo. A integração não acrescenta os dados pessoais da conta aos eventos.
+Além do PageView, os eventos seguem as ações reais da loja:
 
-A CSP permite os scripts de `connect.facebook.net` e as conexões da Meta em `connect.facebook.net` e `www.facebook.com` nas páginas públicas. Scripts continuam sujeitos à autorização por nonce, e a proteção contra inclusão do site em frames permanece ativa.
+| Métrica na Meta | Evento | Quando é enviado |
+| --- | --- | --- |
+| Ver conteúdo | `ViewContent` | Ao abrir os detalhes de um produto |
+| Adicionar ao carrinho | `AddToCart` | Ao adicionar itens válidos, aumentar quantidades ou repetir um pedido |
+| Iniciar finalização da compra | `InitiateCheckout` | Ao solicitar a finalização ou abrir o checkout com itens válidos, uma vez por jornada de compra, incluindo visitantes que precisam entrar na conta |
+| Adicionar informações de pagamento | `AddPaymentInfo` | Ao confirmar dados válidos e a forma de pagamento na conferência |
+| Compra | `Purchase` | Depois que a API grava o pedido com sucesso |
+| Lead | `Lead` | Depois do cadastro de cliente concluído, preservado durante o redirecionamento |
+
+As informações comerciais incluem identificadores de produtos, quantidades, preços e moeda `BRL`. O valor de Compra vem do pedido devolvido pelo servidor, incluindo a entrega. Como a loja recebe o pagamento na retirada ou entrega, Compra representa um pedido confirmado no site, sem indicar uma cobrança online. Falhas no cadastro ou no envio do pedido não geram Lead ou Compra.
+
+PageView continua restrito às páginas públicas. No checkout, o SDK pode carregar para os eventos do funil, sem PageView adicional. A página inicial da conta pode carregar o SDK para entregar um Lead pendente de cadastro; visitas comuns à conta, administração e links privados de pedidos não iniciam o Pixel. A configuração automática de interações da Meta e o rastreamento automático do histórico continuam desativados.
+
+Os parâmetros dos eventos não incluem CPF, nome do cliente, email, telefone, endereço, observações ou tokens privados dos pedidos. Eventos aguardando o SDK ficam em uma fila limitada de sessão por até 30 minutos. Eventos únicos usam `eventID`; a compra utiliza o número do pedido para evitar reenvio em tentativas repetidas. Os marcadores locais ficam limitados às últimas 200 conversões, por até sete dias.
+
+A CSP permite os scripts de `connect.facebook.net` e as conexões da Meta em `connect.facebook.net` e `www.facebook.com` nas páginas públicas, no checkout e na página inicial da conta para a entrega do Lead pendente. Scripts continuam sujeitos à autorização por nonce, e a proteção contra inclusão do site em frames permanece ativa.
 
 Para conferir, abra **Testar eventos** no Gerenciador de Eventos da Meta, selecione o Pixel e visite `https://restaurantepassira.com.br/`. Confira `PageView` e, ao abrir um produto, uma nova visualização. Extensões que bloqueiam anúncios, configurações de privacidade e restrições de cookies do navegador podem impedir a comunicação com a Meta. A loja continua funcionando quando o SDK é bloqueado.
 
-Os testes `tests/browser/meta-pixel.spec.ts` usam um SDK simulado e interceptam os eventos, sem gerar tráfego de teste para a Meta.
+Os testes `tests/browser/meta-pixel.spec.ts` e `tests/browser/meta-events.spec.ts` usam um SDK simulado e interceptam os eventos, sem gerar conversões fictícias na Meta. O fluxo de compra de teste usa um banco isolado, sem criar pedidos na loja publicada. No Gerenciador de Eventos, cada métrica passa a aparecer conforme a ação correspondente ocorre.
 
 ### Registros do sistema
 

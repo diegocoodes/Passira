@@ -13,6 +13,7 @@ import { AccountLink } from './account-link';
 import { ProductCustomizer } from './product-customizer';
 import { FavoriteButton } from './favorite-button';
 import { useMenu } from './menu-provider';
+import { metaCheckoutId, metaCommerce, trackMetaEvent } from '@/lib/meta-events';
 
 export function ProductPage({ product }: { product: Product }) {
   const searchParams = useSearchParams();
@@ -21,15 +22,21 @@ export function ProductPage({ product }: { product: Product }) {
   const [ready, setReady] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [addedItem, setAddedItem] = useState<{ configuration: ItemConfiguration; quantity: number } | null>(null);
-  const { calculateItem, cartTotals, itemDetails } = useMenu();
+  const { calculateItem, cartTotals, itemDetails, minimumPrice } = useMenu();
   const method = useCart(state => state.method);
   const confirmation = useRef<HTMLHeadingElement>(null);
+  const viewedProduct = useRef<string | null>(null);
   const edit = items.find(item => item.id === editId && item.productId === product.id);
   const menuHref = `/?categoria=${encodeURIComponent(product.categoryId)}#cardapio`;
   const count = ready ? items.reduce((sum, item) => sum + item.quantity, 0) : 0;
   const photo = getProductImage(product);
   const addedPrice = addedItem ? calculateItem(addedItem.configuration, method).cents : null;
   const totals = cartTotals(items, method, '');
+  const beginCheckout = () => {
+    if (totals.hasErrors) return;
+    const data = metaCommerce(totals.rows.map(row => ({ productId: row.item.productId, quantity: row.item.quantity, unitCents: row.cents })));
+    if (data) trackMetaEvent('InitiateCheckout', data, { onceKey: `checkout.${metaCheckoutId()}` });
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -38,6 +45,11 @@ export function ProductPage({ product }: { product: Product }) {
   }, []);
 
   useEffect(() => { setCompleted(false); }, [editId]);
+  useEffect(() => {
+    if (!ready || viewedProduct.current === product.id) return;
+    const data = metaCommerce([{ productId: product.id, quantity: 1, unitCents: minimumPrice(product.id, method) }]);
+    if (data) { trackMetaEvent('ViewContent', { ...data, content_name: product.name }); viewedProduct.current = product.id; }
+  }, [ready, product.id, product.name, method, minimumPrice]);
   useEffect(() => {
     if (completed) {
       confirmation.current?.focus({ preventScroll: true });
@@ -61,7 +73,7 @@ export function ProductPage({ product }: { product: Product }) {
           <h1 id="product-added-title" ref={confirmation} tabIndex={-1}>{editId ? 'Item atualizado!' : 'Adicionado ao carrinho!'}</h1>
           <div className="product-added-item"><div><h2>{addedItem?.quantity ?? 1}× {product.name.trim()}</h2>{addedItem && <ul>{itemDetails(addedItem.configuration).map((detail, index) => <li key={index}>{detail}</li>)}</ul>}</div>{addedPrice !== null && addedItem && <strong>{brl(addedPrice * addedItem.quantity)}</strong>}</div>
           <div className="product-added-subtotal"><span>{count} {count === 1 ? 'item no pedido' : 'itens no pedido'}<small>Subtotal sem taxa de entrega</small></span><strong>{totals.hasErrors ? 'A conferir' : brl(totals.subtotal)}</strong></div>
-          <div className="product-added-actions"><Link href="/finalizar/?etapa=dados" className="button primary">Finalizar meu pedido<ArrowRight size={18} /></Link><Link href={menuHref} className="button secondary"><UtensilsCrossed size={17} />Adicionar mais produtos</Link><Link href="/finalizar/" className="product-view-cart"><ShoppingBag size={16} />Ver carrinho</Link></div>
+          <div className="product-added-actions"><Link href="/finalizar/?etapa=dados" className="button primary" onClick={beginCheckout}>Finalizar meu pedido<ArrowRight size={18} /></Link><Link href={menuHref} className="button secondary"><UtensilsCrossed size={17} />Adicionar mais produtos</Link><Link href="/finalizar/" className="product-view-cart"><ShoppingBag size={16} />Ver carrinho</Link></div>
           <p className="product-added-note">Na próxima etapa, informe seus dados e confira o pedido antes de enviar à loja.</p>
         </div></div>
       </section> : editId && !edit ? <section className="product-added">

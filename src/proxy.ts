@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requestProtocol } from './server/request-security';
-import { isMetaPixelPage } from './lib/meta-pixel';
+import { canSendMetaEvents } from './lib/meta-pixel';
 
 export function proxy(request: NextRequest) {
   const nonce = randomBytes(18).toString('base64');
   const development = process.env.NODE_ENV === 'development';
-  const pixel = isMetaPixelPage(request.nextUrl.pathname);
+  const pixel = canSendMetaEvents(request.nextUrl.pathname);
   const policy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${pixel ? ' https://connect.facebook.net' : ''}${development ? " 'unsafe-eval'" : ''}`,
