@@ -35,7 +35,9 @@ export function MetaPixel({ nonce }: { nonce?: string }) {
     // navigation. History tracking is handled here, once per public page.
     if (!enabled || !window.fbq?.callMethod || lastPage.current === pathname
       || window.location.pathname.replace(/\/$/, '') !== pathname.replace(/\/$/, '')) return;
-    window.fbq('track', 'PageView');
+    // trackSingle accepts subsequent public SPA views, while the broadcast
+    // track command is deduplicated to one PageView per document by the SDK.
+    window.fbq('trackSingle', META_PIXEL_ID, 'PageView');
     lastPage.current = pathname;
   }, [enabled, pathname]);
 

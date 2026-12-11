@@ -130,6 +130,8 @@ As senhas são armazenadas como hashes scrypt com salt. As sessões duram 24 hor
 
 O Pixel `1464091732348995` envia `PageView` no cardápio, nos produtos e na página de conferência. A integração acompanha a navegação do Next.js sem reinicializar o SDK nem duplicar o evento. O carregamento acontece depois da hidratação, com o nonce da CSP. Sem JavaScript, a imagem `noscript` faz o registro nas mesmas páginas públicas.
 
+As visualizações usam `trackSingle` para direcionar os eventos ao Pixel e permitir novos PageViews durante a navegação interna. A biblioteca da Meta aplica seus próprios filtros de robôs e tratamento de URLs; em testes com o SDK real, as URLs de produtos foram reduzidas ao domínio pela Meta.
+
 O painel, as páginas de conta, o checkout e os links privados de acompanhamento ficam fora do rastreamento. A configuração automática de interações da Meta e o rastreamento automático do histórico estão desativados; os eventos são controlados pelo componente para manter esse escopo. A integração não acrescenta os dados pessoais da conta aos eventos.
 
 A CSP permite os scripts de `connect.facebook.net` e as conexões da Meta em `connect.facebook.net` e `www.facebook.com` nas páginas públicas. Scripts continuam sujeitos à autorização por nonce, e a proteção contra inclusão do site em frames permanece ativa.

@@ -10,13 +10,16 @@ async function mockPixel(page: Page) {
   await page.route(sdkUrl, async route => {
     loads++;
     await route.fulfill({ contentType: 'application/javascript', body: `
-      var pixel;
+      var pixel, broadcastPageViewSent = false;
       window.__metaTestCalls = [];
       var call = function() {
         var args = Array.from(arguments);
         window.__metaTestCalls.push(args);
         if (args[0] === 'init') pixel = args[1];
-        if (args[0] === 'track' && args[1] === 'PageView') {
+        var broadcast = args[0] === 'track' && args[1] === 'PageView';
+        var targeted = args[0] === 'trackSingle' && args[1] === pixel && args[2] === 'PageView';
+        if (targeted || (broadcast && !broadcastPageViewSent)) {
+          if (broadcast) broadcastPageViewSent = true;
           fetch('https://www.facebook.com/tr/?id=' + pixel + '&ev=PageView&dl=' + encodeURIComponent(location.href), { mode: 'no-cors' });
         }
       };
@@ -62,6 +65,7 @@ test('Meta Pixel initializes once and sends a single PageView for each public na
   expect(pixel.hits).toHaveLength(3);
   const calls = await page.evaluate(() => (window as unknown as { __metaTestCalls: unknown[][] }).__metaTestCalls);
   expect(calls.filter(call => call[0] === 'init')).toEqual([['init', pixelId]]);
+  expect(calls.filter(call => call[0] === 'trackSingle')).toHaveLength(3);
   expect(calls).toContainEqual(['set', 'autoConfig', false, pixelId]);
   expect(errors).toEqual([]);
 });
