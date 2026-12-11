@@ -14,7 +14,7 @@ async function main() {
     const password = process.env.ADMIN_PASSWORD || randomBytes(18).toString('base64url');
     if (password.length < 12) throw new Error('A senha deve ter pelo menos 12 caracteres.');
     await seedCatalog();
-    await db().admin.create({ data: { email: email.toLowerCase(), passwordHash: hashPassword(password) } });
+    await db().admin.create({ data: { email: email.trim().toLowerCase(), passwordHash: await hashPassword(password) } });
     if (!production) writeFileSync('admin-access.local.txt', `Painel: http://127.0.0.1:3000/admin/\nEmail: ${email}\nSenha: ${password}\n\nArquivo privado. Não publique. Altere a senha no painel.\n`, { mode: 0o600 });
     console.log(production ? 'Administrador criado.' : 'Administrador criado. Acesso salvo em admin-access.local.txt.');
   } else await seedCatalog();

@@ -7,10 +7,11 @@ import type { Price, Product } from '@/data/types';
 import { dayBounds } from '@/lib/order-status';
 import { presentOrder } from './order-service';
 import { recordLog, type LogActor } from './system-logs';
+import { isContentImage } from '@/lib/storefront-content';
 
 const cents = z.number().int().min(0).max(10000000);
 const variantSchema = z.object({ id: z.string().max(100).optional(), sizeId: z.string().max(100).nullable(), name: z.string().trim().min(1).max(100), cents: cents.nullable(), deliveryCents: cents.nullable(), pickupCents: cents.nullable(), unitCostCents: cents.nullable(), enabled: z.boolean(), deliveryEnabled: z.boolean(), pickupEnabled: z.boolean() });
-export const productSchema = z.object({ name: z.string().trim().min(2).max(160), description: z.string().max(2000), categoryId: z.string().max(100), kind: z.enum(['food', 'pizza']), photoUrl: z.string().max(2000).refine(value => !value || /^https:\/\//.test(value) || /^\/images\/[a-zA-Z0-9/_.-]+$/.test(value), 'Use uma imagem HTTPS ou um caminho de imagem local.'), enabled: z.boolean(), blocked: z.boolean(), optionGroupIds: z.array(z.string().max(100)).max(20), variants: z.array(variantSchema).min(1).max(20) });
+export const productSchema = z.object({ name: z.string().trim().min(2).max(160), description: z.string().max(2000), categoryId: z.string().max(100), kind: z.enum(['food', 'pizza']), photoUrl: z.string().max(2000).refine(value => !value || isContentImage(value), 'Use uma imagem HTTPS ou um caminho de imagem local.'), enabled: z.boolean(), blocked: z.boolean(), optionGroupIds: z.array(z.string().max(100)).max(20), variants: z.array(variantSchema).min(1).max(20) });
 export async function saveProduct(input: unknown, id?: string, actor?: LogActor) {
   const data = productSchema.parse(input), catalog = await getCatalog();
   const category = catalog.categories.find(category => category.id === data.categoryId && category.enabled);

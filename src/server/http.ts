@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import { HttpError } from './auth';
 import { logRequestId, safeRecordLog, withLogContext } from './system-logs';
 import { databaseIssue } from './database-health';
+import { requestProtocol } from './request-security';
 
 export function checkOrigin(request: Request) {
   const origin = request.headers.get('origin');
@@ -12,22 +13,41 @@ export function checkOrigin(request: Request) {
     // Next.js can use an internal hostname for request.url behind a proxy.
     // Host is supplied by the browser and cannot be overridden by cross-site JS.
     const host = request.headers.get('host') || new URL(request.url).host;
-    valid = ['http:', 'https:'].includes(source.protocol) && source.host === new URL(`${source.protocol}//${host}`).host;
+    valid = origin === source.origin && ['http:', 'https:'].includes(source.protocol)
+      && source.origin === new URL(`${requestProtocol(request)}//${host}`).origin
+      && request.headers.get('sec-fetch-site') !== 'cross-site';
   } catch {}
   if (!valid) throw new HttpError(403, 'Origem da solicitação inválida.');
 }
 export async function readJson(request: Request) {
   checkOrigin(request);
-  if (!request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(415, 'Envie os dados em formato JSON.');
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw new HttpError(415, 'Envie os dados em formato JSON.');
   if (Number(request.headers.get('content-length') || 0) > 100000) throw new HttpError(413, 'Solicitação muito grande.');
   if (!request.body) throw new HttpError(400, 'Dados inválidos.');
   const reader = request.body.getReader(), chunks: Uint8Array[] = [];
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
+  let interrupted = false;
+  const interrupt = () => { interrupted = true; void reader.cancel().catch(() => {}); };
+  signal.addEventListener('abort', interrupt, { once: true });
+  if (signal.aborted) interrupt();
   let length = 0;
-  while (true) {
-    const { value, done } = await reader.read(); if (done) break;
-    length += value.byteLength;
-    if (length > 100000) { await reader.cancel(); throw new HttpError(413, 'Solicitação muito grande.'); }
-    chunks.push(value);
+  try {
+    while (true) {
+      if (interrupted) throw new HttpError(408, 'O tempo para enviar os dados terminou. Tente novamente.');
+      const { value, done } = await reader.read();
+      if (interrupted) throw new HttpError(408, 'O tempo para enviar os dados terminou. Tente novamente.');
+      if (done) break;
+      length += value.byteLength;
+      if (length > 100000) { void reader.cancel().catch(() => {}); throw new HttpError(413, 'Solicitação muito grande.'); }
+      chunks.push(value);
+    }
+  } catch (error) {
+    if (interrupted) throw new HttpError(408, 'O tempo para enviar os dados terminou. Tente novamente.');
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, 'Dados inválidos.');
+  } finally {
+    signal.removeEventListener('abort', interrupt);
+    reader.releaseLock();
   }
   const text = Buffer.concat(chunks).toString('utf8');
   try { return JSON.parse(text); } catch { throw new HttpError(400, 'Dados inválidos.'); }

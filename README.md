@@ -77,6 +77,8 @@ npm start
 
 A configuração completa, indicadores, segurança, backup e publicação estão em [docs/OPERACAO.md](docs/OPERACAO.md).
 
+As correções de segurança, verificações de produção e comandos de auditoria estão em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
 ## Entrega e pagamento
 
 As regiões de entrega começam vazias. Cadastre somente bairros atendidos e taxas confirmadas pelo painel. Taxa vazia ou bairro desconhecido bloqueia a entrega. Retirada tem taxa zero.

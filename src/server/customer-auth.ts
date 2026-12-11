@@ -1,14 +1,13 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { db } from './db';
 import { digest, HttpError } from './auth';
 import { formatCpf, formatPhone, validCpf } from '@/lib/format';
 import type { AccountUser } from '@/lib/account';
+import { hashPassword, verifyPassword } from './passwords';
 
 const COOKIE = 'passira-customer';
-const deriveKey = promisify(scrypt);
 const email = z.email('Informe um email válido.').max(191).transform(value => value.toLowerCase());
 const loginSchema = z.object({ email: z.string().trim().pipe(email), password: z.string().min(1, 'Informe sua senha.').max(128, 'A senha deve ter até 128 caracteres.') });
 const profileSchema = z.object({
@@ -29,18 +28,7 @@ export async function saveCustomerProfile(accountId: string, input: unknown): Pr
   return db().customerAccount.update({ where: { id: accountId }, data, select: userFields });
 }
 
-export async function customerPasswordHash(password: string) {
-  const salt = randomBytes(16).toString('hex');
-  const key = await deriveKey(password, salt, 64) as Buffer;
-  return `${salt}:${key.toString('hex')}`;
-}
-
-async function matchesPassword(password: string, stored: string) {
-  const [salt, hash] = stored.split(':');
-  const actual = await deriveKey(password, salt, 64) as Buffer;
-  const expected = Buffer.from(hash, 'hex');
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
+export const customerPasswordHash = hashPassword;
 const dummyHash = customerPasswordHash(randomBytes(32).toString('hex'));
 
 export async function registerCustomer(input: unknown): Promise<AccountUser> {
@@ -57,7 +45,7 @@ export async function registerCustomer(input: unknown): Promise<AccountUser> {
 export async function authenticateCustomer(input: unknown): Promise<AccountUser> {
   const data = loginSchema.parse(input);
   const account = await db().customerAccount.findUnique({ where: { email: data.email } });
-  const valid = await matchesPassword(data.password, account?.passwordHash || await dummyHash);
+  const valid = await verifyPassword(data.password, account?.passwordHash || await dummyHash);
   if (!account || !valid) throw new HttpError(401, 'Email ou senha incorretos.');
   return publicUser(account);
 }

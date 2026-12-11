@@ -1,20 +1,14 @@
-import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { db } from './db';
 import { recordLog, setLogActor, type LogActor } from './system-logs';
 
 const COOKIE = 'passira-admin';
-export function hashPassword(password: string) {
-  const salt = randomBytes(16).toString('hex');
-  return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
-}
-export function verifyPassword(password: string, stored: string) {
-  try { const [salt, hash] = stored.split(':'); const expected = Buffer.from(hash, 'hex'); const actual = scryptSync(password, salt, 64); return expected.length === actual.length && timingSafeEqual(expected, actual); } catch { return false; }
-}
+export { hashPassword, verifyPassword } from './passwords';
 export const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 export async function currentAdmin() {
   const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   const session = await db().session.findUnique({ where: { id: digest(token) }, include: { admin: true } });
   return session && session.expiresAt > new Date() ? session.admin : null;
 }
@@ -25,13 +19,19 @@ export async function requireAdmin() {
   return admin;
 }
 export async function startSession(adminId: string, actor?: LogActor) {
+  const jar = await cookies();
+  const previousToken = jar.get(COOKIE)?.value;
   const token = randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await db().$transaction(async tx => {
+    await tx.session.deleteMany({ where: { OR: [
+      ...(previousToken ? [{ id: digest(previousToken) }] : []),
+      { adminId, expiresAt: { lte: new Date() } },
+    ] } });
     await tx.session.create({ data: { id: digest(token), adminId, expiresAt } });
     await recordLog({ action: 'access.login', actor }, tx);
   });
-  (await cookies()).set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', expires: expiresAt });
+  jar.set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', expires: expiresAt });
 }
 export async function endSession() {
   const jar = await cookies(), token = jar.get(COOKIE)?.value;

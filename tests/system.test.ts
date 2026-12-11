@@ -126,6 +126,14 @@ test('database imports the original menu once without overwriting later edits', 
   assert.equal(createMenu(await getCatalog()).minimumPrice(productId, 'pickup'), 5000);
 });
 
+test('product edits reject unsafe image URLs before changing the catalog', async () => {
+  const count = await db().product.count();
+  for (const photoUrl of ['/images/../private', 'https://user:secret@example.com/photo.webp', 'https://', 'javascript:alert(1)']) {
+    await assert.rejects(saveProduct({ ...inputProduct(), photoUrl }), /HTTPS/);
+  }
+  assert.equal(await db().product.count(), count);
+});
+
 test('customer registration normalizes email, protects passwords and rejects duplicates and invalid input', async () => {
   const credentials = { name: 'Cliente da Conta', phone: '(81) 99999-9999', cpf: customer.cpf, email: '  CONTA@TESTE.LOCAL  ', password: 'senha-segura-123' };
   const user = await registerCustomer(credentials);
@@ -134,7 +142,7 @@ test('customer registration normalizes email, protects passwords and rejects dup
   assert.equal(user.cpf, customer.cpf);
   const saved = await db().customerAccount.findUniqueOrThrow({ where: { id: user.id } });
   assert.notEqual(saved.passwordHash, credentials.password);
-  assert.ok(verifyPassword(credentials.password, saved.passwordHash));
+  assert.ok(await verifyPassword(credentials.password, saved.passwordHash));
   assert.deepEqual(await authenticateCustomer(credentials), user);
   await assert.rejects(registerCustomer({ ...credentials, email: 'conta@teste.local' }), (error: unknown) => error instanceof HttpError && error.status === 409);
   await assert.rejects(registerCustomer({ ...credentials, email: 'outra@teste.local', password: 'curta' }), /pelo menos 8/);
@@ -146,7 +154,7 @@ test('customer registration normalizes email, protects passwords and rejects dup
 });
 
 test('legacy accounts can save a validated CPF and receive their profile in subsequent sessions', async () => {
-  const legacy = await db().customerAccount.create({ data: { name: 'Cliente antigo', email: 'legado@teste.local', phone: customer.phone, passwordHash: hashPassword('senha-legado-123') } });
+  const legacy = await db().customerAccount.create({ data: { name: 'Cliente antigo', email: 'legado@teste.local', phone: customer.phone, passwordHash: await hashPassword('senha-legado-123') } });
   assert.equal(legacy.cpf, null);
   const updated = await saveCustomerProfile(legacy.id, { name: 'Cliente atualizado', phone: '81988887777', cpf: '52998224725' });
   assert.equal(updated.cpf, '529.982.247-25'); assert.equal(updated.phone, '(81) 98888-7777');
@@ -166,7 +174,7 @@ test('customer sessions store token digests, rotate, expire and are independent 
   const second = await createCustomerSession(accountId, first.token);
   assert.equal(await customerFromToken(first.token), null);
   assert.equal((await customerFromToken(second.token))?.id, accountId);
-  const admin = await db().admin.create({ data: { email: 'session@teste.local', passwordHash: hashPassword('senha-admin-separada') } });
+  const admin = await db().admin.create({ data: { email: 'session@teste.local', passwordHash: await hashPassword('senha-admin-separada') } });
   const adminToken = 'b'.repeat(64);
   await db().session.create({ data: { id: digest(adminToken), adminId: admin.id, expiresAt: new Date(Date.now() + 60000) } });
   assert.equal(await customerFromToken(adminToken), null);
@@ -258,8 +266,8 @@ test('unknown costs remain pending instead of reporting a fabricated profit', as
   const report = await dashboard(todayInRecife()); assert.equal(report.profit, null); assert.equal(report.missingCosts, 1);
 });
 test('passwords use salted hashes and tracking cannot be fetched with a sequential number', async () => {
-  const password = 'uma-senha-bem-longa-123'; const hash = hashPassword(password);
-  assert.ok(verifyPassword(password, hash)); assert.ok(!verifyPassword('incorreta', hash)); assert.notEqual(hashPassword(password), hash);
+  const password = 'uma-senha-bem-longa-123'; const hash = await hashPassword(password);
+  assert.ok(await verifyPassword(password, hash)); assert.ok(!await verifyPassword('incorreta', hash)); assert.notEqual(await hashPassword(password), hash);
   await assert.rejects(trackedOrder('1'), (error: unknown) => error instanceof HttpError && error.status === 404);
   assert.equal(dayBounds('2026-11-11').start.toISOString(), '2026-11-11T03:00:00.000Z');
 });
