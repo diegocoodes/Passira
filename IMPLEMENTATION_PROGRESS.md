@@ -1,0 +1,84 @@
+# Passira Delivery V1
+
+## Progresso de desenvolvimento
+
+- [x] Etapa 01: Análise e diagnóstico
+- [ ] Etapa 02: Banco de dados e migrations
+- [ ] Etapa 03: Funcionários e permissões
+- [ ] Etapa 04: Reestruturação administrativa
+- [ ] Etapa 05: Taxas de entrega
+- [ ] Etapa 06: Horários e separador
+- [ ] Etapa 07: Central de pedidos
+- [ ] Etapa 08: Aceitação automática
+- [ ] Etapa 09: Pausa emergencial
+- [ ] Etapa 10: Pedidos manuais
+- [ ] Etapa 11: Fila de impressão
+- [ ] Etapa 12: Agente de impressão local
+- [ ] Etapa 13: Personalização das comandas
+- [ ] Etapa 14: Dashboard operacional
+- [ ] Etapa 15: Histórico e rastreamento
+- [ ] Etapa 16: Testes e validações
+- [ ] Etapa 17: Documentação final
+
+## Estado desta sessão
+
+Auditoria em 15/12/2026 sobre `main`, base `6d69d0029da92759a25780932b866398bb3e738a`. Escopo autorizado: somente dez documentos em docs/analysis e este arquivo. A etapa 02 não está autorizada para implementação nesta solicitação.
+
+Leia primeiro [PROJECT_AUDIT.md](docs/analysis/PROJECT_AUDIT.md), depois [DATABASE_ANALYSIS.md](docs/analysis/DATABASE_ANALYSIS.md), [DELIVERY_ROADMAP.md](docs/analysis/DELIVERY_ROADMAP.md) e [TECHNICAL_PENDING.md](docs/analysis/TECHNICAL_PENDING.md). AGENTS.md da raiz deve continuar sendo seguido. Antes de escrever código Next.js, consultar os guias da versão em node_modules/next/dist/docs.
+
+## Stack identificada
+
+Next.js 16.4.6, React/React DOM 19.3.1, TypeScript 5.9.3, Prisma/Client/adaptadores 7.10.1, Zustand 5.1.0, Zod 4.6.7, Tailwind/PostCSS 4.3.5, Lucide 0.468.0, Playwright 1.65.0 e tsx 4.23.15. Node local 24.15.0, npm 12.0.2, engines 24.x. npm com lockfile.
+
+Schema canônico PostgreSQL e schemas derivados MySQL/SQLite. 15 modelos atuais. Configuração recomenda Hostinger com MySQL e Vercel com banco persistente, mas conector de produção não foi confirmado nesta auditoria. Segredos não foram lidos nem documentados.
+
+## Decisões arquiteturais propostas
+
+- Evoluir o monólito e os serviços existentes com orçamento/criação comuns por canal. Origem e ator são definidos no servidor.
+- Reutilizar Order, OrderItem e OrderEvent; ampliar evento como histórico. Preservar snapshots e número autoincremental global, que pode ter lacunas.
+- Ampliar Admin/Session para funcionários e RBAC; não criar autenticação Employee paralela. Reutilizar SystemLog para auditoria.
+- CustomerAccount permanece credencial do e-commerce. Cliente operacional sem senha e endereços terão entidades próprias com vínculo opcional verificado à conta.
+- Configurar zonas, horários/exceções, automação e pausas no banco por migrations aditivas. SeparatorHours depende do significado comercial de separador.
+- Aceitação automática é decisão transacional no backend, com limite serializado e política de pagamento no recebimento. Selecionar Pix/cartão não comprova pagamento.
+- Impressão com fila no banco e agente local Node.js, lease, spool, tentativas, heartbeat e templates 58/80 mm. Simulador antes de escolher transporte/hardware. Não prometer exatamente uma impressão física em falha de confirmação.
+- Manter polling limitado como primeira solução, com versão/cursor e projeções por papel. Sem broker/WebSocket obrigatório.
+- Preservar marca Passira, vermelho/verde/branco/preto e neutros; Barlow Condensed e Source Sans 3. Sem traços como separadores de textos exibidos.
+
+São propostas do diagnóstico, ainda sujeitas às definições comerciais registradas. Nenhum schema ou serviço novo foi criado.
+
+## Problemas encontrados
+
+Prioridades e evidências em [CODE_QUALITY.md](docs/analysis/CODE_QUALITY.md) e [SECURITY_REVIEW.md](docs/analysis/SECURITY_REVIEW.md). Pontos principais: dashboard sem paginação, catálogo no layout global/repetido no produto, PII no storage de checkout, Admin sem papéis, casts de JSON, polling sobreposto, regiões ambíguas possíveis, índices a revisar, cancelamento sem timestamp próprio e componentes densos. Nenhum crítico confirmado.
+
+Não classificar como falha comprovada o que não foi executado. A ausência de validação visual atual não prova overflow; a existência de teste antigo não equivale a aprovação nesta sessão.
+
+## Validação executada
+
+- TypeScript: `npm.cmd run typecheck -- --incremental false`, aprovado.
+- Oito arquivos de testes sem persistência, executados via `node --import tsx --test`: 35 aprovados, zero falhas ou skips. Comando completo em CODE_QUALITY.
+- Build: `node node_modules/next/dist/bin/next build --webpack`, aprovado com clientes gerados já disponíveis, URL fictícia em loopback porta 1 e telemetria desabilitada. Sem passo generate-prisma. Aviso de lockfile fora do repositório ignorado. next-env.d.ts restaurado após efeito automático do build.
+- `npm.cmd audit --audit-level=low --json`: zero vulnerabilidades nesta consulta.
+- Revisão auxiliar 21st do AdminPanel: zero achados, porém seis linhas extensas omitidas. Não é validação visual completa.
+- Integridade documental: 11 arquivos presentes, links relativos existentes, blocos de código fechados, UTF-8 verificado e inventário dos 15 modelos conferido com o schema. Dependências diretas instaladas conferidas com npm ls, sem alterações.
+
+Não executados: npm test completo, test:system, Playwright, migrations/seed, build:hostinger e build npm completo. Integração/e2e alteram banco e aplicam migrations; build npm gera schemas derivados. Nenhuma dependência foi instalada. Sem ESLint configurado identificado. Interface em cinco resoluções foi avaliada somente por leitura de CSS/componentes.
+
+## Dependências entre etapas
+
+Etapa 02 prepara dados compatíveis; 03 protege ações; 04 separa módulos/consultas; 05 e 06 alimentam a política de entrada; 07 centraliza atendimento; 08 depende de contrato de pausa e pagamento antes de ativação, mesmo com UI de pausa em 09; 10 usa orçamento e RBAC; 11 depende de eventos e regras de destino; 12 depende de hardware/protocolo; 13 homologa vias; 14 e 15 dependem de origem, timestamps e histórico; 16 valida integração e 17 fecha operação.
+
+Testes pertinentes acompanham cada etapa e não devem ser adiados integralmente para a etapa 16. Escopo excluído: caixa, fiscal, estoque/ingredientes/fichas, mesas, financeiro avançado, maquininhas, gateway novo, WhatsApp Business API automático, GPS, fidelidade, app nativo e SaaS. Preservar despesas/custos/relatórios atuais sem expansão.
+
+## Pendências comerciais e informações do restaurante
+
+Definir separador; bairros/taxas/mínimos/gratuidade/prazos; grade especial e turnos noturnos; pausas; capacidade e comportamento de limite; confirmação manual de pagamento; CPF/dinheiro/troco em pedidos manuais; papéis e cancelamentos; origem de dados antigos; impressoras/conexão/OS/máquina dedicada; vias/evento disparador/resultado incerto; retenção e backup. Lista rastreável C01 a C17 em TECHNICAL_PENDING.
+
+## Pendências técnicas
+
+Conector/versão de produção, backup restaurável e ambiente isolado; migrations por conector com defaults seguros; RBAC sem duplicar identidade; contratos de JSON/cliente operacional; índices e paginação; capacidade e lease sob concorrência; transporte de impressão; ambiente Playwright; lint/CI; retenção e proxy. Lista T01 a T18 em TECHNICAL_PENDING.
+
+## Próxima etapa recomendada
+
+Preparar a etapa 02 com confirmação das regras que afetam o modelo, ambiente isolado autorizado, plano de migrations aditivas/backfills, índices e reversão. Manter automação e impressão desativadas por padrão, registros legados sem datas/atores/pagamentos inventados e políticas de acesso compatíveis durante rollback. Não iniciar implementação da etapa 02 sem nova tarefa.
+
+Após concluir e validar trabalho futuro, seguir AGENTS.md para commit e push da branch atual, sem incluir arquivos locais, segredos, banco ou alterações alheias à tarefa.
