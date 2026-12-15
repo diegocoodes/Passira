@@ -414,3 +414,5 @@ legend { padding: 0; }
   .checkout-steps > li { font-size: 10px; gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *:before, *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+.store-admission-notice{padding:16px 24px;background:#fff;color:#161616;border-bottom:3px solid #e30b20;text-align:center}.store-admission-notice p{margin:4px 0;overflow-wrap:anywhere}

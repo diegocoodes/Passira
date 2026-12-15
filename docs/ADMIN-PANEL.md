@@ -90,3 +90,7 @@ Os resultados executados e as correções desta etapa ficam em IMPLEMENTATION_PR
 - `tests/browser/employees.spec.ts`
 - `tests/browser/security.spec.ts`
 - `tests/employees.test.ts`
+
+## Aceitação, pausas e criação manual
+
+As páginas /admin/automacao/, /admin/pausas/ e /admin/novo-pedido/ foram adicionadas nas etapas 08 a 10, com navegação por permissão e serviços protegidos no servidor. O cabeçalho operacional permite pausar e retomar o atendimento. Regras, valores e limitações estão em [Aceitação, pausas e pedidos manuais](AUTOMATION-PAUSES-MANUAL-ORDERS.md).

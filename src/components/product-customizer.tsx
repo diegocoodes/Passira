@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Check, ChefHat, Pizza, Plus, UtensilsCrossed } from 'lucide-react';
 import { useMenu } from './menu-provider';
 import { getProductImage } from '@/data/illustrative-images';
-import type { CartItem, GroupSelection, ItemConfiguration, Product } from '@/data/types';
+import type { CartItem, GroupSelection, ItemConfiguration, Product, Fulfillment } from '@/data/types';
 import { useCart } from '@/lib/cart';
 import { brl } from '@/lib/format';
 import { metaCheckoutId, metaCommerce, trackMetaEvent } from '@/lib/meta-events';
@@ -11,9 +11,10 @@ import { metaCheckoutId, metaCommerce, trackMetaEvent } from '@/lib/meta-events'
 import { Quantity } from './quantity';
 import { MethodChoice } from './cart';
 
-export function ProductCustomizer({ product, edit, added }: { product: Product; edit?: CartItem; added: (configuration: ItemConfiguration, quantity: number) => void }) {
+export function ProductCustomizer({ product, edit, added, manual }: { product: Product; edit?: CartItem; manual?: { method:Fulfillment }; added: (configuration: ItemConfiguration, quantity: number) => void }) {
   const { additions, categoryById, groupById, prices, productPrices, products, sizeById, availability, calculateItem, priceFor, requiredGroups } = useMenu();
-  const method = useCart(s => s.method), add = useCart(s => s.add);
+  const cartMethod = useCart(s => s.method), add = useCart(s => s.add);
+  const method=manual?.method??cartMethod;
   const variants = productPrices(product.id);
   const [config, setConfig] = useState<ItemConfiguration>(edit ?? { productId: product.id, priceId: variants[0]?.id ?? '', flavorIds: product.kind === 'pizza' ? [product.id] : [], selections: [], note: '' });
   const [quantity, setQuantity] = useState(edit?.quantity ?? 1);
@@ -47,6 +48,7 @@ export function ProductCustomizer({ product, edit, added }: { product: Product; 
     event.preventDefault(); setTried(true);
     const unitCents = calculateItem(config, method).cents;
     if (unitCents === null) return;
+    if(manual){added(config,quantity);return;}
     if (!useCart.getState().items.length) metaCheckoutId(true);
     add(config, quantity, edit?.id);
     const increase = edit ? quantity - edit.quantity : quantity;
@@ -61,7 +63,7 @@ export function ProductCustomizer({ product, edit, added }: { product: Product; 
       <div className="product-detail-caption"><ChefHat size={28} strokeWidth={1.5} /><p><strong>Seu próximo favorito.</strong><span>Escolha os detalhes. A gente cuida do sabor.</span></p></div>
     </div>
       <div className="customizer-body"><div className="product-detail-heading"><span className="eyebrow">{categoryById[product.categoryId]?.name}</span><h1 className="product-title" ref={heading} tabIndex={-1}>{product.name}</h1><p className="description full">{product.description || 'Escolha as opções abaixo para montar seu pedido.'}</p></div>
-        <div className="product-fulfillment"><span>Como você quer receber?</span><MethodChoice /></div>
+        <div className="product-fulfillment"><span>Como você quer receber?</span>{manual?<strong>{method==='delivery'?'Entrega':'Retirada'}</strong>:<MethodChoice />}</div>
         {!!product.pending.length && <div className="notice"><AlertCircle size={18} /><div>{product.pending.map((s, i) => <p key={i}>{s}</p>)}</div></div>}
         <fieldset className="option-section"><legend>{product.kind === 'pizza' ? '1. Escolha o tamanho' : variants.length > 1 ? 'Escolha uma opção' : 'Preço do item'}</legend><div className="size-options">{variants.map(v => {
           const value = priceFor(v.id, method);
@@ -82,6 +84,6 @@ export function ProductCustomizer({ product, edit, added }: { product: Product; 
         <label className="field option-section"><span id="product-note-label">Alguma observação? <small>opcional</small></span><textarea aria-labelledby="product-note-label" maxLength={500} value={config.note} onChange={e => setConfig(c => ({ ...c, note: e.target.value }))} placeholder="Ex.: sem cebola, por favor" rows={2} /></label>
         {(unavailable || (tried && calculation.error)) && <p className="form-error" role="alert" ref={errorMessage} tabIndex={-1}>{unavailable || calculation.error}</p>}
       </div>
-    <footer className="customizer-footer"><div className="product-quantity"><span>Quantidade</span><Quantity value={quantity} change={setQuantity} /></div><div className="product-line-total" aria-live="polite" aria-atomic="true"><span>Total deste item</span><strong>{calculation.cents === null ? 'Escolha as opções' : brl(calculation.cents * quantity)}</strong><small>{method === 'delivery' ? 'Taxa de entrega no checkout' : 'Retirada sem taxa'}</small></div><button type="submit" className="button primary grow" disabled={!!unavailable || !variants.length}>{edit ? <Check size={18} /> : <Plus size={18} />}<span>{edit ? 'Salvar alterações' : 'Adicionar ao carrinho'}</span><ArrowRight size={18} /></button></footer>
+    <footer className="customizer-footer"><div className="product-quantity"><span>Quantidade</span><Quantity value={quantity} change={setQuantity} /></div><div className="product-line-total" aria-live="polite" aria-atomic="true"><span>Total deste item</span><strong>{calculation.cents === null ? 'Escolha as opções' : brl(calculation.cents * quantity)}</strong><small>{method === 'delivery' ? 'Taxa de entrega no checkout' : 'Retirada sem taxa'}</small></div><button type="submit" className="button primary grow" disabled={!!unavailable || !variants.length}>{edit ? <Check size={18} /> : <Plus size={18} />}<span>{edit ? 'Salvar alterações' : manual ? 'Adicionar ao pedido' : 'Adicionar ao carrinho'}</span><ArrowRight size={18} /></button></footer>
   </form>;
 }

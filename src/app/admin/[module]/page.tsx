@@ -1,3 +1,6 @@
+import { ManualOrderPage } from '@/components/admin/manual-order-page';
+import { AutomationPage } from '@/components/admin/automation-page';
+import { PausesPage } from '@/components/admin/pause-control';
 import { OrderCenter } from '@/components/admin/order-center';
 import { DeliveryPage } from '@/components/admin/delivery-page';
 import { HoursPage } from '@/components/admin/hours-page';
@@ -21,6 +24,9 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
   if (!hasPermission(actor, item.permission)) redirect('/admin/');
   const user = adminIdentity(actor);
   switch (module) {
+    case 'novo-pedido': return <ManualOrderPage user={user}/>;
+    case 'automacao':return <AutomationPage/>;
+    case 'pausas':return <PausesPage/>;
     case 'produtos': return <ProductsPage user={user} />;
     case 'pedidos': return <OrderCenter user={user} />;
     case 'historico': return <OrdersPage user={user} history />;

@@ -1,0 +1,1 @@
+import { api,checkOrigin } from '@/server/http';import { endStorePause } from '@/server/admission';export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){return api(async()=>{checkOrigin(request);return endStorePause((await params).id);},request);}

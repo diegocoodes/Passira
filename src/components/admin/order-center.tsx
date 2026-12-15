@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { AdminIdentity } from '@/lib/admin';
 import type { OrderStatus } from '@/data/types';
@@ -12,7 +13,7 @@ export function OrderCenter({ user }: {
     const filters = new URLSearchParams({ status, fulfillment, source, ...(id ? { id } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) });
     const statuses = user.permissionKeys.includes('orders.view') ? ['received', 'accepted', 'preparing', 'ready', 'out_for_delivery'] : ['accepted', 'preparing', 'ready'];
     return <main>
-<PageHeader title="Central de pedidos" description="Atualização automática a cada 15 segundos. Até 50 pedidos por página em cada coluna."/>
+<PageHeader title="Central de pedidos" description="Atualização automática a cada 15 segundos. Até 50 pedidos por página em cada coluna.">{user.permissionKeys.includes('orders.create')&&<Link className="button primary" href="/admin/novo-pedido/">Novo pedido manual</Link>}</PageHeader>
 <section className="admin-surface">
 <div className="module-filters">
 <label className="field">

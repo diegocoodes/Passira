@@ -65,7 +65,7 @@ test('administrator manages employees and kitchen receives only authorized data 
   await card.getByRole('button', { name: 'Imprimir comanda' }).click();
   await expect(kitchenPage.locator('body')).toHaveAttribute('data-test-print', 'requested');
   await expect(kitchenPage.locator('#passira-print-receipt')).not.toContainText(customer.name);
-  await card.getByRole('button', { name: 'Iniciar preparação', exact: true }).click();
+  await card.getByRole('button', { name: 'Iniciar preparo', exact: true }).click();
   await card.getByRole('button', { name: 'Marcar como pronto', exact: true }).click();
   await expect(card).toContainText('Pronto');
   expect((await page.request.get('/api/admin/employees/?role=KITCHEN').then(response => response.json())).entries.find((entry: { id: string }) => entry.id === employee.id).lastLoginAt).toBeTruthy();

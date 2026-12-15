@@ -9,9 +9,9 @@
 - [x] Etapa 05: Taxas de entrega
 - [ ] Etapa 06: Horários implementados; separador pendente de definição comercial
 - [x] Etapa 07: Central de pedidos
-- [ ] Etapa 08: Aceitação automática
-- [ ] Etapa 09: Pausa emergencial
-- [ ] Etapa 10: Pedidos manuais
+- [x] Etapa 08: Aceitação automática
+- [x] Etapa 09: Pausa emergencial
+- [x] Etapa 10: Pedidos manuais
 - [ ] Etapa 11: Fila de impressão
 - [ ] Etapa 12: Agente de impressão local
 - [ ] Etapa 13: Personalização das comandas
@@ -26,7 +26,7 @@
 
 O usuário autorizou continuar pelas etapas 02 a 17 em sequência, começando pela 02. Essa orientação substitui as limitações de avançar entre etapas dos blocos anteriores. Permanecem proibidos deploy, migrations/seed em produção, apagamento de dados operacionais e homologação física sem equipamento real.
 
-Etapas 02 a 05 e 07 implementadas localmente. Horários da etapa 06 implementados; o significado de separador continua pendente de definição comercial. O usuário solicitou avançar até a etapa 07 nesta retomada. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
+Etapas 02 a 05 e 07 implementadas localmente. Horários da etapa 06 implementados; o significado de separador continua pendente de definição comercial. O usuário solicitou avançar até a etapa 10 na retomada atual. Etapas 08, 09 e 10 implementadas; próxima etapa planejada: 11, fila de impressão. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
 
 ### Resultado da etapa 02
 
@@ -72,7 +72,17 @@ Taxas DeliveryZone integradas ao painel e checkout, com revisão, ativação exp
 
 Validação de serviços: 99 testes aprovados e typecheck/build aprovados. Migrações aplicadas somente em SQLite descartável; PostgreSQL/MySQL ainda sem execução local. Revisão auxiliar 21st das três novas telas sem achados. No navegador, 40 cenários anteriores passaram na rodada completa; o cenário de pedido foi adaptado ao novo cartão e passou na reexecução. O novo cenário operacional passou após correções de overflow no celular e de seletor de formulário. Capturas das três telas em 375, 390, 768, 1366 e 1920 px, inspecionadas em mobile/desktop. O indicador de atraso usa tempo local desde a resposta, evitando falso alerta por diferença entre relógios.
 
-Separador permanece pendência C01, perguntada ao usuário nesta sessão. Não foi presumida uma regra. Etapas 08 em diante não foram iniciadas. Novos modos de entrega e horários ficam desativados por padrão. Documentação em docs/DELIVERY-HOURS-ORDERS.md.
+Separador permanece pendência C01, perguntada ao usuário nesta sessão. Não foi presumida uma regra. Naquela retomada, as etapas 08 em diante ainda não tinham sido iniciadas. Novos modos de entrega e horários ficam desativados por padrão. Documentação em docs/DELIVERY-HOURS-ORDERS.md.
+
+### Retomada até a etapa 10
+
+Aceite automático e capacidade com controle transacional, pausa emergencial com expiração e retomada, compositor manual com personalizador independente do carrinho público, contatos operacionais sem login, endereços opcionais, orçamento e criação comuns a todos os canais, dinheiro/troco, confirmação humana de recebimento e indicadores de valor registrado desde a entrada.
+
+Decisões do usuário: continuar aceitando automaticamente mesmo após a referência de capacidade, CPF manual opcional, dinheiro com troco e pagamento no recebimento ainda pendente. Pagamento antecipado vai para integração futura do Mercado Pago e só poderá gerar pedido após confirmação real. Atualmente a opção está indisponível no navegador e bloqueada no servidor. Aceite automático começa desligado até ativação explícita no painel; nenhuma configuração operacional foi alterada em produção.
+
+Validação final: 116 testes de funções/integração aprovados; build npm completo e typecheck aprovados. A rodada completa de navegador teve 42 aprovações e uma falha de seletor antigo na cozinha. O seletor foi atualizado para Iniciar preparo; a reexecução de três cenários (fluxo operacional, equipe/cozinha e proteção de permissões) passou integralmente. Assim, os 43 cenários distintos foram aprovados em rodadas, sem declarar uma rodada única de 43 aprovações. Capturas das três novas telas em 375, 390, 768, 1366 e 1920 px, com formulários carregados e sem overflow. Imagens mobile/desktop foram inspecionadas. O teste operacional simulou perda da resposta após gravação real e verificou a recuperação do mesmo pedido, com dados protegidos contra edição. Revisão auxiliar 21st das três novas telas sem achados. Nenhuma migration em produção ou homologação de hardware.
+
+Documentação em docs/AUTOMATION-PAUSES-MANUAL-ORDERS.md. Separador continua pendente de definição; etapas 11 em diante não foram iniciadas.
 
 O registro abaixo descreve a auditoria anterior e deve ser interpretado como histórico, não como limitação da autorização atual.
 

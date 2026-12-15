@@ -30,6 +30,8 @@ export async function readOverview(day = todayInRecife()) {
   }
   let finance = null;
   if (financial) {
+    const registeredWhere={createdAt:{gte:bounds.start,lt:bounds.end},status:{not:'cancelled'}};
+    const [registered,confirmed,receivable]=await Promise.all([db().order.aggregate({where:registeredWhere,_sum:{totalCents:true}}),db().order.aggregate({where:{...registeredWhere,paymentStatus:'PAID'},_sum:{totalCents:true}}),db().order.aggregate({where:{...registeredWhere,paymentStatus:'PENDING'},_sum:{totalCents:true}})]);
     const [sales, expenses, items] = await Promise.all([
       db().order.aggregate({ where: completedWhere, _sum: { subtotalCents: true, deliveryCents: true } }),
       db().expense.aggregate({ where: { day }, _sum: { cents: true } }),
@@ -38,7 +40,7 @@ export async function readOverview(day = todayInRecife()) {
     const revenue = sales._sum.subtotalCents || 0, expenseTotal = expenses._sum.cents || 0;
     const missingCosts = items.filter(item => item.unitCostCents === null).reduce((sum, item) => sum + (item._sum.quantity || 0), 0);
     const costs = items.reduce((sum, item) => sum + (item.unitCostCents || 0) * (item._sum.quantity || 0), 0);
-    finance = { revenue, deliveryRevenue: sales._sum.deliveryCents || 0, costs, expenses: expenseTotal, missingCosts, profit: missingCosts ? null : revenue - costs - expenseTotal };
+    finance = { registeredSalesCents:registered._sum.totalCents||0, confirmedPaymentsCents:confirmed._sum.totalCents||0, receivableCents:receivable._sum.totalCents||0, revenue, deliveryRevenue: sales._sum.deliveryCents || 0, costs, expenses: expenseTotal, missingCosts, profit: missingCosts ? null : revenue - costs - expenseTotal };
   }
   return { day, received, completed, cancelled, active, finance, topProducts: [...products.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue).slice(0, 10).map(row => ({ id: row.id, name: row.name, quantity: row.quantity, ...(financial ? { revenue: row.revenue } : {}) })) };
 }

@@ -1,0 +1,1 @@
+import { api,readJson } from '@/server/http';import { adminAutomation,saveAutomation } from '@/server/admission';export async function GET(request:Request){return api(adminAutomation,request);}export async function PUT(request:Request){return api(async()=>saveAutomation(await readJson(request)),request);}

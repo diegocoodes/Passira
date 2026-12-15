@@ -19,6 +19,7 @@ export function orderPrintLines(order: Order): string[] {
     ]),
     `Subtotal: ${brl(order.subtotalCents)}`, `Entrega: ${brl(order.deliveryCents)}`, `TOTAL: ${brl(order.totalCents)}`,
     `Pagamento no recebimento: ${paymentLabels[c.payment]}`,
+    ...(order.tenderedCents!==undefined&&order.tenderedCents!==null?[`Receber: ${brl(order.tenderedCents)}`,`Troco: ${brl(order.changeCents||0)}`]:[]),
     ...(c.note ? ['', `OBSERVAÇÃO: ${c.note}`] : []),
   ];
 }

@@ -1,0 +1,1 @@
+import { api,readJson } from '@/server/http';import { listStorePauses,startStorePause } from '@/server/admission';export async function GET(request:Request){return api(listStorePauses,request);}export async function POST(request:Request){return api(async()=>startStorePause(await readJson(request)),request);}

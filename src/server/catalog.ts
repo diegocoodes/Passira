@@ -22,13 +22,13 @@ export async function seedCatalog() {
   }, { timeout: 60000 });
 }
 
-export async function getCatalog(): Promise<Catalog> {
-  const [categories, products, variants, settings] = await db().$transaction([
-    db().category.findMany(), db().product.findMany({ where: { deletedAt: null }, orderBy: { id: 'asc' } }),
-    db().variant.findMany({ where: { product: { deletedAt: null } } }), db().catalogSetting.findUnique({ where: { id: 'catalog' } }),
+export async function getCatalog(client: Prisma.TransactionClient = db()): Promise<Catalog> {
+  const [categories, products, variants, settings] = await Promise.all([
+    client.category.findMany(), client.product.findMany({ where: { deletedAt: null }, orderBy: { id: 'asc' } }),
+    client.variant.findMany({ where: { product: { deletedAt: null } } }), client.catalogSetting.findUnique({ where: { id: 'catalog' } }),
   ]);
   if (!settings) throw new Error('Banco não inicializado. Execute npm run db:setup.');
-  const [hours,operational,zones]=await Promise.all([readHours(),db().storeSettings.findUnique({where:{id:'store'}}),db().deliveryZone.findMany({where:{enabled:true,deliveryFeeCents:{not:null}},orderBy:{id:'asc'}})]);
+  const [hours,operational,zones]=await Promise.all([readHours(client),client.storeSettings.findUnique({where:{id:'store'}}),client.deliveryZone.findMany({where:{enabled:true,deliveryFeeCents:{not:null}},orderBy:{id:'asc'}})]);
   return { ...settings.data as unknown as Omit<Catalog, 'categories' | 'products' | 'prices'>,
     businessHours:hours, deliveryZones:operational?.deliveryZonesEnabled?zones.map(({id,neighborhood,city,state,deliveryFeeCents,minimumOrderCents,freeDeliveryThresholdCents,estimatedMinutes})=>({id,neighborhood,city,state,deliveryFeeCents,minimumOrderCents,freeDeliveryThresholdCents,estimatedMinutes})):undefined,
     categories: categories.map(row => row.data as unknown as Catalog['categories'][number]),

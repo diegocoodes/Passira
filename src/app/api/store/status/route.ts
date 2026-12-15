@@ -1,0 +1,1 @@
+import { api } from '@/server/http';import { readStoreStatus } from '@/server/admission';export async function GET(request:Request){return api(()=>readStoreStatus(),request);}

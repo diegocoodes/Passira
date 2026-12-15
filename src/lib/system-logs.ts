@@ -1,6 +1,13 @@
 export const logCategories = { access: 'Acessos', orders: 'Pedidos', products: 'Produtos', expenses: 'Despesas', settings: 'Configurações', system: 'Sistema' } as const;
 export const logLevels = { info: 'Informação', warning: 'Atenção', error: 'Erro' } as const;
 export const logActions = {
+  'orders.payment_confirmed':['orders','Recebimento confirmado pela equipe'],
+  'automation.saved': ['settings', 'Regras de atendimento atualizadas'],
+  'store.paused': ['settings', 'Atendimento pausado'],
+  'store.resumed': ['settings', 'Atendimento retomado'],
+  'orders.auto_accepted': ['orders', 'Pedido aceito automaticamente'],
+  'customers.created': ['orders', 'Cliente operacional cadastrado'],
+  'customers.address_saved': ['orders', 'Endereço operacional cadastrado'],
   'hours.saved': ['settings','Horários atualizados'],
   'delivery.zone_saved': ['settings','Bairro salvo'],
   'delivery.mode_changed': ['settings','Atendimento por bairros alterado'],

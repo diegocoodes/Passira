@@ -115,3 +115,7 @@ npm run test:e2e
 Os testes cobrem regras do cardápio, persistência, sequência, tentativas duplicadas, etapas, lucro, exclusão com histórico preservado, autenticação e o fluxo completo no navegador. Usam bancos isolados, sem enviar mensagens à loja. O teste de compra no navegador respeita o horário real de atendimento.
 
 Mais detalhes em [docs/OPERACAO.md](docs/OPERACAO.md).
+
+## Aceitação automática e atendimento manual
+
+O painel inclui regras de aceite automático, pausa emergencial e pedidos manuais de WhatsApp, telefone e balcão, com CPF opcional e dinheiro/troco. Valores entram nos indicadores desde o registro, mantendo pagamentos pendentes separados de recebimentos confirmados. O pagamento online aparece indisponível até a integração futura do Mercado Pago; nenhuma compra antecipada é criada sem pagamento confirmado. Consulte [operação das etapas 08 a 10](docs/AUTOMATION-PAUSES-MANUAL-ORDERS.md).

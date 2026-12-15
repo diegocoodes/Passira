@@ -65,3 +65,7 @@ Não existe evidência nova de resposta visual, hardware, latência de produçã
 6. Especificar índices, controle de capacidade/lease e rollback sem perda de histórico ou ampliação acidental de acesso.
 7. Escrever critérios de validação para migração em base vazia e base existente, idempotência de seed, integridade e compatibilidade com código anterior.
 8. Só então iniciar a implementação mediante nova tarefa. Esta entrega encerra no diagnóstico.
+
+## Decisões confirmadas nas etapas 08 a 10
+
+C04: administrador e gerente pausam e retomam por permissão store.pause; a pausa bloqueia novas entradas e preserva pedidos já registrados. Duração e mensagem são configuráveis. C05: o usuário pediu continuidade do aceite automático acima da capacidade de referência; modo ACCEPT é o padrão de leitura. C06: pagamento no recebimento permanece pendente, com valor nos indicadores desde a entrada. Pagamento online será integrado ao Mercado Pago futuramente e só poderá gerar pedido após confirmação real; opção atualmente indisponível. C07: CPF opcional nos pedidos manuais, dinheiro e troco habilitados. Detalhes e validações em [Aceitação, pausas e pedidos manuais](../AUTOMATION-PAUSES-MANUAL-ORDERS.md). C01, separador, permanece sem definição.

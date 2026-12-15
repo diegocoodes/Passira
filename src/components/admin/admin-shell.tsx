@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { PauseControl } from './pause-control';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { LayoutDashboard, ClipboardList, History, Package, Users, Settings2, Truck, Wallet, PanelsTopLeft, ScrollText, ChefHat, PanelLeftClose, PanelLeftOpen, Menu, LogOut, Volume2, VolumeX } from 'lucide-react';
@@ -34,7 +35,7 @@ export function AdminShell({ user, children }: { user: AdminIdentity; children: 
     <aside className="module-sidebar">{navigation}<button className="button secondary module-collapse" aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} onClick={() => { setCollapsed(value => { try { localStorage.setItem('passira.admin.sidebar', !value ? 'collapsed' : 'expanded'); } catch {} return !value; }); }}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}<span>Recolher menu</span></button></aside>
     {mobile && <Drawer title="Menu administrativo" close={() => setMobile(false)}><div className="module-mobile-nav">{navigation}</div></Drawer>}
     <div className="module-main"><header className="module-header"><button className="icon-button module-menu-toggle" aria-label="Abrir menu" onClick={() => setMobile(true)}><Menu size={24} /></button><span className="module-header-logo"><BrandLogo /></span><div className="staff-heading"><p className="eyebrow">PASSIRA SAN MARTIN</p><h1>{title}</h1></div><div className="staff-account module-account"><StatusIndicator status={connection.error ? 'offline' : connection.loading ? 'checking' : 'online'}>{connection.error ? 'Sem comunicação com o servidor' : connection.loading ? 'Verificando conexão' : 'Servidor conectado'}</StatusIndicator><details><summary><strong>{currentUser.name}</strong><small>{currentUser.roleName}</small></summary><nav aria-label="Conta administrativa"><Link className="button secondary" href="/admin/conta/">Minha conta</Link><button className="button secondary" onClick={async () => { try { await requestJson('/api/admin/logout/', { method: 'POST' }); window.location.assign('/admin/entrar/'); } catch { setError('Não foi possível sair. Tente novamente.'); } }}><LogOut size={18} />Sair</button></nav></details></div></header>
-      <div className="module-content" id="admin-module-content" tabIndex={-1}><Notification error>{error}</Notification>{can(currentUser, 'orders.view') && <OrderNotifications />}{children}</div>
+      <div className="module-content" id="admin-module-content" tabIndex={-1}><Notification error>{error}</Notification>{can(currentUser, 'orders.view') && <OrderNotifications />}{can(currentUser,'store.pause')&&<PauseControl/>}{children}</div>
       <footer className="module-footer">Passira San Martin <span>Horários em America/Recife</span></footer>
     </div>
   </div>;

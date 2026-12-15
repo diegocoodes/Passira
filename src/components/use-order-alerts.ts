@@ -6,6 +6,8 @@ export function newlyReceived(known: Set<string>, orders: AlertOrder[]) {
   return orders.filter(order => order.status === 'received' && !known.has(String(order.number || order.id)));
 }
 
+export function newlyArrived(known:Set<string>,orders:AlertOrder[]){return orders.filter(order=>!['completed','cancelled'].includes(order.status)&&!known.has(String(order.number||order.id)));}
+
 function playTone(context: AudioContext) {
   if (context.state !== 'running') return;
   [0, .2].forEach((delay, index) => {
@@ -29,7 +31,7 @@ export function useOrderAlerts(orders: AlertOrder[] | undefined) {
   useEffect(() => {
     if (!orders) return;
     if (!known.current) { known.current = new Set(orders.map(order => String(order.number || order.id))); return; }
-    const fresh = newlyReceived(known.current, orders);
+    const fresh = newlyArrived(known.current, orders);
     orders.forEach(order => known.current!.add(String(order.number || order.id)));
     if (fresh.length) {
       setMessage(fresh.length === 1 ? `Novo pedido ${fresh[0].id} recebido.` : `${fresh.length} novos pedidos recebidos.`);

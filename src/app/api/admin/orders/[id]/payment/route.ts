@@ -1,0 +1,1 @@
+import { api,readJson } from '@/server/http';import { confirmOrderPayment } from '@/server/payments';export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){return api(async()=>confirmOrderPayment(Number((await params).id),await readJson(request)),request);}

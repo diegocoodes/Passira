@@ -6,6 +6,6 @@ export const can = (user: Pick<AdminIdentity, 'permissionKeys'>, permission: Per
 export type StaffOrder = {
   stageStartedAt?:string; number: number; status: string; version: number; fulfillment: string; source: string; createdAt: string;
   customer?: { name: string; phone: string; neighborhood: string; street: string; number: string; cep: string; complement: string; note: string };
-  totalCents?: number; subtotalCents?: number; deliveryCents?: number; paymentStatus?: string; paymentMethod?: string;
+  paymentTiming?:string;tenderedCents?:number|null;changeCents?:number|null; totalCents?: number; subtotalCents?: number; deliveryCents?: number; paymentStatus?: string; paymentMethod?: string;
   items: { id: string; title: string; quantity: number; details: string[]; note: string; unitCents?: number }[];
 };

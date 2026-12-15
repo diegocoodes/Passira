@@ -1,0 +1,1 @@
+import { api,readJson } from '@/server/http';import { quoteManualOrder,manualOrderOptions } from '@/server/manual-orders';export async function GET(request:Request){return api(manualOrderOptions,request);}export async function POST(request:Request){return api(async()=>quoteManualOrder(await readJson(request)),request);}

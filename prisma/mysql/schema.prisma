@@ -125,6 +125,7 @@ model Order {
   deliveryZoneId    String?
   deliveryZone      DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
   paymentMethod     String?
+  paymentTiming     String @default("ON_RECEIPT")
   paymentStatus     String @default("UNKNOWN")
   tenderedCents     Int?
   changeCents       Int?
@@ -332,6 +333,9 @@ model SpecialBusinessHours {
 model AutomationSettings {
   id String @id @default("store")
   automaticAcceptanceEnabled Boolean @default(false)
+  acceptPendingPayment Boolean @default(true)
+  manualCpfRequired Boolean @default(false)
+  manualCashEnabled Boolean @default(true)
   automaticPrintingEnabled Boolean @default(false)
   orderLimitEnabled Boolean @default(false)
   maxConcurrentOrders Int?
