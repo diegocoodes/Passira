@@ -24,6 +24,7 @@ model Product {
   deletedAt  DateTime?
   updatedAt  DateTime  @updatedAt
   variants   Variant[]
+  @@index([categoryId])
 }
 
 model Variant {
@@ -32,6 +33,7 @@ model Variant {
   product       Product @relation(fields: [productId], references: [id])
   data          Json
   unitCostCents Int?
+  @@index([productId])
 }
 
 model CatalogSetting {
@@ -50,6 +52,19 @@ model Admin {
   passwordHash String
   createdAt    DateTime  @default(now())
   sessions     Session[]
+  name                 String?
+  enabled              Boolean @default(true)
+  roleId               String?
+  role                 Role? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  authorizationVersion Int @default(1)
+  lastLoginAt          DateTime?
+  updatedAt            DateTime? @updatedAt
+  createdOrders        Order[] @relation("OrderCreator")
+  orderEvents          OrderEvent[]
+  createdPauses        StorePause[] @relation("PauseCreator")
+  endedPauses          StorePause[] @relation("PauseEnder")
+  requestedPrintJobs   PrintJob[]
+  @@index([roleId, enabled])
 }
 
 model Session {
@@ -57,6 +72,9 @@ model Session {
   adminId   String
   admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
   expiresAt DateTime
+  authorizationVersion Int @default(1)
+  @@index([adminId])
+  @@index([expiresAt])
 }
 
 model CustomerAccount {
@@ -69,6 +87,7 @@ model CustomerAccount {
   createdAt    DateTime          @default(now())
   sessions     CustomerSession[]
   orders       Order[]
+  operationalCustomer Customer?
 }
 
 model CustomerSession {
@@ -98,8 +117,34 @@ model Order {
   completedAt       DateTime?
   items             OrderItem[]
   events            OrderEvent[]
+  source            String @default("UNKNOWN")
+  customerId        String?
+  operationalCustomer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  createdByAdminId  String?
+  createdByAdmin    Admin? @relation("OrderCreator", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  deliveryZoneId    String?
+  deliveryZone      DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  paymentMethod     String?
+  paymentStatus     String @default("UNKNOWN")
+  tenderedCents     Int?
+  changeCents       Int?
+  acceptedAt        DateTime?
+  preparationStartedAt DateTime?
+  readyAt           DateTime?
+  dispatchedAt      DateTime?
+  cancelledAt       DateTime?
+  cancellationReason String?
+  version           Int @default(1)
+  printJobs         PrintJob[]
   @@index([createdAt, status])
   @@index([accountId, id])
+  @@index([status, createdAt, id])
+  @@index([source, createdAt, id])
+  @@index([createdByAdminId, createdAt])
+  @@index([customerId, id])
+  @@index([deliveryZoneId])
+  @@index([completedAt, id])
+  @@index([cancelledAt, id])
 }
 
 model OrderItem {
@@ -114,6 +159,7 @@ model OrderItem {
   unitCents     Int
   unitCostCents Int?
   @@index([productId])
+  @@index([orderId])
 }
 
 model OrderEvent {
@@ -122,6 +168,19 @@ model OrderEvent {
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   status    String
   createdAt DateTime @default(now())
+  actorAdminId String?
+  actorAdmin Admin? @relation(fields: [actorAdminId], references: [id], onDelete: SetNull)
+  actorType String @default("UNKNOWN")
+  source String?
+  eventType String @default("LEGACY_STATUS")
+  previousStatus String?
+  reason String?
+  metadata Json?
+  orderVersion Int?
+  printJobs PrintJob[]
+  @@unique([orderId, orderVersion])
+  @@index([orderId, createdAt, id])
+  @@index([actorAdminId, createdAt])
 }
 
 model Expense {
@@ -137,6 +196,260 @@ model RateLimit {
   id        String   @id
   hits      Int
   expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model Role {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  description String?
+  isSystem Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  admins Admin[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id String @id @default(cuid())
+  name String
+  key String @unique
+  description String?
+  createdAt DateTime @default(now())
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId String
+  permissionId String
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Customer {
+  id String @id @default(cuid())
+  name String
+  phone String
+  normalizedPhone String
+  email String?
+  accountId String? @unique
+  account CustomerAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  addresses CustomerAddress[]
+  orders Order[]
+  @@index([normalizedPhone])
+  @@index([name, id])
+}
+
+model CustomerAddress {
+  id String @id @default(cuid())
+  customerId String
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  label String?
+  postalCode String
+  street String
+  number String
+  neighborhood String
+  city String
+  state String
+  complement String?
+  reference String?
+  deliveryZoneId String?
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  isDefault Boolean @default(false)
+  archivedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([customerId, archivedAt])
+  @@index([deliveryZoneId])
+}
+
+model DeliveryZone {
+  id String @id @default(cuid())
+  neighborhood String
+  normalizedNeighborhood String
+  city String
+  normalizedCity String
+  state String
+  deliveryFeeCents Int?
+  minimumOrderCents Int?
+  freeDeliveryThresholdCents Int?
+  estimatedMinutes Int?
+  enabled Boolean @default(false)
+  legacyRegionId String?
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders Order[]
+  addresses CustomerAddress[]
+  @@unique([normalizedNeighborhood, normalizedCity, state], map: "DeliveryZone_location_key")
+  @@index([enabled, normalizedCity, normalizedNeighborhood])
+  @@index([legacyRegionId])
+}
+
+model StoreSettings {
+  id String @id @default("store")
+  timezone String @default("America/Recife")
+  estimatedPreparationMinutes Int?
+  estimatedDeliveryMinutes Int?
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BusinessHours {
+  id String @id @default(cuid())
+  dayOfWeek Int
+  openingMinute Int
+  closingMinute Int
+  endsNextDay Boolean @default(false)
+  enabled Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([dayOfWeek, enabled, openingMinute])
+}
+
+model SpecialBusinessHours {
+  id String @id @default(cuid())
+  date String
+  openingMinute Int?
+  closingMinute Int?
+  endsNextDay Boolean @default(false)
+  closed Boolean @default(false)
+  description String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([date, openingMinute])
+}
+
+model AutomationSettings {
+  id String @id @default("store")
+  automaticAcceptanceEnabled Boolean @default(false)
+  automaticPrintingEnabled Boolean @default(false)
+  orderLimitEnabled Boolean @default(false)
+  maxConcurrentOrders Int?
+  overflowPolicy String?
+  delayAlertMinutes Int?
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StorePause {
+  id String @id @default(cuid())
+  reason String
+  publicMessage String?
+  startedAt DateTime @default(now())
+  scheduledEndAt DateTime?
+  endedAt DateTime?
+  createdByAdminId String?
+  createdByAdmin Admin? @relation("PauseCreator", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  endedByAdminId String?
+  endedByAdmin Admin? @relation("PauseEnder", fields: [endedByAdminId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([endedAt, scheduledEndAt, startedAt])
+  @@index([createdByAdminId])
+  @@index([endedByAdminId])
+}
+
+model PrintAgent {
+  id String @id @default(cuid())
+  name String
+  deviceIdentifier String? @unique
+  credentialHash String
+  enabled Boolean @default(false)
+  lastHeartbeatAt DateTime?
+  revokedAt DateTime?
+  version String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  printers Printer[]
+  jobs PrintJob[]
+  attempts PrintJobAttempt[]
+  @@index([lastHeartbeatAt])
+}
+
+model Printer {
+  id String @id @default(cuid())
+  name String
+  printAgentId String?
+  printAgent PrintAgent? @relation(fields: [printAgentId], references: [id], onDelete: SetNull)
+  connectionType String @default("SIMULATOR")
+  paperWidth Int @default(80)
+  destination String @default("GENERAL")
+  enabled Boolean @default(false)
+  autoCut Boolean @default(false)
+  copies Int @default(1)
+  configuration Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobs PrintJob[]
+  @@index([printAgentId, enabled])
+}
+
+model PrintJob {
+  id String @id @default(cuid())
+  orderId Int
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderEventId String?
+  orderEvent OrderEvent? @relation(fields: [orderEventId], references: [id], onDelete: SetNull)
+  printerId String
+  printer Printer @relation(fields: [printerId], references: [id], onDelete: Restrict)
+  documentType String
+  status String @default("PENDING")
+  deduplicationKey String @unique
+  payload Json
+  templateVersion Int @default(1)
+  copySequence Int @default(1)
+  attemptCount Int @default(0)
+  availableAt DateTime @default(now())
+  claimedAt DateTime?
+  claimedByAgentId String?
+  claimedByAgent PrintAgent? @relation(fields: [claimedByAgentId], references: [id], onDelete: SetNull)
+  leaseTokenHash String?
+  leaseExpiresAt DateTime?
+  dispatchedAt DateTime?
+  confirmedAt DateTime?
+  lastError String?
+  reprintOfId String?
+  reprintOf PrintJob? @relation("PrintReprints", fields: [reprintOfId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  reprints PrintJob[] @relation("PrintReprints")
+  requestedByAdminId String?
+  requestedByAdmin Admin? @relation(fields: [requestedByAdminId], references: [id], onDelete: SetNull)
+  reprintReason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  attempts PrintJobAttempt[]
+  @@index([status, availableAt, createdAt])
+  @@index([leaseExpiresAt, status])
+  @@index([printerId, status])
+  @@index([orderId, createdAt])
+  @@index([orderEventId])
+  @@index([claimedByAgentId])
+  @@index([requestedByAdminId])
+  @@index([reprintOfId])
+}
+
+model PrintJobAttempt {
+  id String @id @default(cuid())
+  printJobId String
+  printJob PrintJob @relation(fields: [printJobId], references: [id], onDelete: Restrict)
+  printAgentId String?
+  printAgent PrintAgent? @relation(fields: [printAgentId], references: [id], onDelete: SetNull)
+  attemptNumber Int
+  status String
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+  errorCode String?
+  errorMessage String?
+  @@unique([printJobId, attemptNumber])
+  @@index([printAgentId, startedAt])
 }
 
 model SystemLog {

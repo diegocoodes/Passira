@@ -20,7 +20,9 @@
     "db:studio": "prisma studio",
     "test:system": "tsx --test tests/system.test.ts",
     "test:e2e": "playwright test",
-    "db:generate": "node scripts/generate-prisma.mjs"
+    "db:generate": "node scripts/generate-prisma.mjs",
+    "db:bootstrap": "tsx scripts/bootstrap-operational-data.ts",
+    "delivery:import": "tsx scripts/import-delivery-zones.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

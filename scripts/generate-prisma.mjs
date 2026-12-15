@@ -4,7 +4,10 @@ import { spawnSync } from 'node:child_process';
 
 const canonical = readFileSync('prisma/schema.prisma', 'utf8');
 for (const provider of ['sqlite', 'mysql']) {
-  const schema = '// Generated from prisma/schema.prisma by scripts/generate-prisma.mjs.\n' + canonical.replace('provider = "postgresql"', `provider = "${provider}"`).replace('"../src/generated/prisma"', `"../../src/generated/${provider}"`);
+  let schema = canonical.replace('provider = "postgresql"', `provider = "${provider}"`).replace('"../src/generated/prisma"', `"../../src/generated/${provider}"`);
+  // SQLite has no native text annotation; both hosted connectors support Text.
+  if (provider === 'sqlite') schema = schema.replace(/ @db\.Text\b/g, '');
+  schema = '// Generated from prisma/schema.prisma by scripts/generate-prisma.mjs.\n' + schema;
   mkdirSync(`prisma/${provider}`, { recursive: true });
   writeFileSync(`prisma/${provider}/schema.prisma`, schema);
 }

@@ -3,7 +3,7 @@
 ## Progresso de desenvolvimento
 
 - [x] Etapa 01: Análise e diagnóstico
-- [ ] Etapa 02: Banco de dados e migrations
+- [x] Etapa 02: Banco de dados e migrations
 - [ ] Etapa 03: Funcionários e permissões
 - [ ] Etapa 04: Reestruturação administrativa
 - [ ] Etapa 05: Taxas de entrega
@@ -21,6 +21,28 @@
 - [ ] Etapa 17: Documentação final
 
 ## Estado desta sessão
+
+### Execução autorizada após a auditoria
+
+O usuário autorizou continuar pelas etapas 02 a 17 em sequência, começando pela 02. Essa orientação substitui as limitações de avançar entre etapas dos blocos anteriores. Permanecem proibidos deploy, migrations/seed em produção, apagamento de dados operacionais e homologação física sem equipamento real.
+
+Etapa 02 concluída localmente; próxima etapa autorizada: **03, funcionários e permissões**. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
+
+### Resultado da etapa 02
+
+Schema ampliado de 15 para 30 modelos. Novos: Role, Permission, RolePermission, Customer, CustomerAddress, DeliveryZone, StoreSettings, BusinessHours, SpecialBusinessHours, AutomationSettings, StorePause, PrintAgent, Printer, PrintJob e PrintJobAttempt. Admin/Session, CustomerAccount, Order e OrderEvent foram ampliados; índices adicionados em Product, Variant, OrderItem e RateLimit. SystemLog foi preservado como auditoria única.
+
+Migrations `20261215120000_delivery_v1_expand` e `20261215121000_preserve_legacy_access`, em cada um dos três conectores. SQLs antigos intactos; SQLite usa ADD COLUMN sem reconstrução. O preenchimento único preserva ADMIN para administradores já existentes; bootstrap posterior não promove contas sem classificação. Source/paymentStatus antigos UNKNOWN; datas desconhecidas null; automação/impressão desativadas; capacidade não inventada; sem pausas ou jobs históricos. Singletons fixos e CHECKs monetários/horários/impressão implementados.
+
+Procedimentos: `db:bootstrap` com simulação e --apply explícito; `delivery:import` com cidade/UF confirmadas, relatório, simulação e importação idempotente sem substituir regiões legadas. Zonas importadas ficam desativadas. Checkout e autenticação anteriores continuam funcionando; aplicação de RBAC pertence à etapa 03.
+
+Validação final da etapa 02: **78 testes aprovados**, incluindo 20 novos casos de migração e persistência; typecheck aprovado; build npm completo aprovado; validate/generate dos três schemas/clientes aprovados. Prisma migrate deploy em SQLite aleatório descartável e diff posterior sem diferenças. Sem servidor PostgreSQL/MySQL local disponível: execução das novas migrations nesses conectores permanece pendente e não foi declarada homologada. A suíte Playwright inicial teve 38 aprovações antes da expansão; nenhuma interface mudou nesta etapa.
+
+Arquivos: schemas canônico/derivados, seis migration.sql novos, gerador, package.json (apenas scripts), contratos/perfis, bootstrap/importação, dois scripts CLI, tests/database-v1.test.ts e oito documentos em docs/database. Nenhuma dependência instalada ou atualizada. Documentação de rollout, rollback e pendências em docs/database; a ausência de definição de separador continua pendência comercial.
+
+Antes de liberar RBAC, adaptar o setup do primeiro administrador para atribuir ADMIN explicitamente, verificar enabled e versão da sessão, proteger o último administrador ativo e aplicar projeções por papel no servidor. Não retornar a código sem RBAC com funcionários limitados habilitados. Continuar pela etapa 03 conforme a autorização do usuário.
+
+O registro abaixo descreve a auditoria anterior e deve ser interpretado como histórico, não como limitação da autorização atual.
 
 Auditoria em 15/12/2026 sobre `main`, base `6d69d0029da92759a25780932b866398bb3e738a`. Escopo autorizado: somente dez documentos em docs/analysis e este arquivo. A etapa 02 não está autorizada para implementação nesta solicitação.
 
