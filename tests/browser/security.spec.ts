@@ -44,6 +44,7 @@ test('administrator sessions rotate and cannot authorize a cross origin change',
     expect((await context.post('/api/admin/login/', { headers: { origin }, data: credentials })).status()).toBe(200);
     const second = (await context.storageState()).cookies.find(cookie => cookie.name === 'passira-admin')!;
     expect(second.value).not.toBe(first.value);
+    for (let index = 0; index < 10; index++) expect((await context.post('/api/admin/login/', { headers: { origin }, data: credentials })).status()).toBe(200);
     const stale = await playwright.request.newContext({ baseURL: origin, extraHTTPHeaders: { cookie: `passira-admin=${first.value}` } });
     try { expect((await stale.get('/api/admin/catalog/')).status()).toBe(401); } finally { await stale.dispose(); }
     expect((await context.put('/api/admin/settings/', { headers: { origin: 'https://attacker.example' }, data: {} })).status()).toBe(403);

@@ -15,6 +15,7 @@ import { changeStatus } from '../src/server/order-service';
 import { adminCatalog } from '../src/server/admin-service';
 import { seedCatalog } from '../src/server/catalog';
 import type { RoleSlug } from '../src/lib/permissions';
+import { readOverview, listProducts, listExpenses, createExpense, deleteExpense, listLegacyOrders } from '../src/server/admin-queries';
 
 const folder = mkdtempSync(path.join(tmpdir(), 'passira-employees-'));
 process.env.DATABASE_URL = `file:${path.join(folder, 'test.db').replaceAll('\\', '/')}`;
@@ -94,6 +95,25 @@ test('kitchen can start preparation and mark ready but cannot dispatch or cancel
   await withAdminSession(kitchen.token, () => changeStatus(orderId, 'preparing', 'ready', undefined, 2));
   await assert.rejects(withAdminSession(kitchen.token, () => changeStatus(orderId, 'ready', 'out_for_delivery')), denied(403));
   const event = await db().orderEvent.findFirstOrThrow({ where: { orderId, status: 'ready' } }); assert.equal(event.actorAdminId, kitchen.id); assert.equal(event.orderVersion, 3);
+});
+
+test('module queries paginate catalog, expenses and history without exposing finance to operational roles', async () => {
+  const manager = users.get('MANAGER')!;
+  const overview = await withAdminSession(manager.token, () => readOverview());
+  assert.equal(overview.finance, null); assert.ok(!overview.topProducts.some(row => 'revenue' in row));
+  const first = await root(() => listProducts({ page: 1 })), second = await root(() => listProducts({ page: 2 }));
+  assert.equal(first.entries.length, 20); assert.ok(first.total > 20);
+  assert.ok(second.entries.every(row => !first.entries.some(other => other.id === row.id)));
+  const filtered = await root(() => listProducts({ category: first.entries[0].categoryId, q: first.entries[0].name }));
+  assert.ok(filtered.entries.some(row => row.id === first.entries[0].id));
+  for (let index = 0; index < 23; index++) await root(() => createExpense({ day: '2026-12-15', title: `Despesa isolada ${index}`, cents: 100 }));
+  const expenses = await root(() => listExpenses({ day: '2026-12-15' }));
+  assert.equal(expenses.entries.length, 20); assert.equal(expenses.total, 23); assert.equal(expenses.totalCents, 2300);
+  await root(() => deleteExpense(expenses.entries[0].id));
+  assert.equal((await root(() => listExpenses({ day: '2026-12-15' }))).totalCents, 2200);
+  await assert.rejects(withAdminSession(manager.token, () => listExpenses()), denied(403));
+  await assert.rejects(withAdminSession(manager.token, () => listLegacyOrders()), denied(403));
+  await assert.rejects(withAdminSession(users.get('KITCHEN')!.token, () => listProducts()), denied(403));
 });
 
 test('manager catalog omits production costs and role changes immediately revoke old privileges', async () => {

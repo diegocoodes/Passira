@@ -2,11 +2,10 @@
 import { useState } from 'react';
 import type { AdminIdentity } from '@/lib/admin';
 import { requestJson } from '@/lib/api-client';
-import { StaffHeader } from './staff-header';
 
 export function AdminAccountPage({ user }: { user: AdminIdentity }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  return <div className="staff-page"><StaffHeader user={user} title="Minha conta" /><main className="staff-container staff-account-page">
+  return <div className="staff-page"><main className="staff-container staff-account-page">
     <section className="admin-surface"><h2>{user.name}</h2><p>{user.email}</p><p>{user.roleName}</p><h3>Alterar minha senha</h3>
       <form className="staff-dialog-form" onSubmit={async event => {
         event.preventDefault(); if (busy) return; setBusy(true); setError(''); const fields = new FormData(event.currentTarget);

@@ -7,29 +7,30 @@ import { statusLabels, nextStatuses } from '@/lib/order-status';
 import { brl } from '@/lib/format';
 import type { Fulfillment, OrderStatus } from '@/data/types';
 import type { PermissionKey } from '@/lib/permissions';
-import { StaffHeader } from './staff-header';
 import { printTextLines } from '@/lib/print-order';
+import { todayInRecife } from '@/lib/order-status';
 
 const actions: Partial<Record<OrderStatus, { label: string; permission: PermissionKey }>> = {
   accepted: { label: 'Aceitar pedido', permission: 'orders.accept' }, preparing: { label: 'Iniciar preparação', permission: 'orders.prepare' },
   ready: { label: 'Marcar como pronto', permission: 'orders.ready' }, out_for_delivery: { label: 'Despachar', permission: 'orders.dispatch' },
   completed: { label: 'Finalizar pedido', permission: 'orders.complete' }, cancelled: { label: 'Cancelar pedido', permission: 'orders.cancel' },
 };
-export function StaffHome({ user }: { user: AdminIdentity }) {
+export function StaffHome({ user, history = false }: { user: AdminIdentity; history?: boolean }) {
   const [orders, setOrders] = useState<StaffOrder[]>([]), [error, setError] = useState(''), [loading, setLoading] = useState(true), [busy, setBusy] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
+  const [day, setDay] = useState(todayInRecife), [before, setBefore] = useState<number | null>(null), [next, setNext] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController(); let timer: number;
     const refresh = async () => {
-      try { const result = await requestJson<{ orders: StaffOrder[] }>('/api/admin/orders/', { signal: controller.signal }); if (!controller.signal.aborted) { setOrders(result.orders); setError(''); } }
+      try { const result = await requestJson<{ orders: StaffOrder[]; nextCursor: number | null }>(`/api/admin/orders/?mode=${history ? 'history' : 'active'}&day=${day}${before ? `&before=${before}` : ''}`, { signal: controller.signal }); if (!controller.signal.aborted) { setOrders(result.orders); setNext(result.nextCursor); setError(''); } }
       catch (error) { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Não foi possível atualizar.'); }
       finally { if (!controller.signal.aborted) { setLoading(false); timer = window.setTimeout(refresh, 15000); } }
     };
     void refresh(); return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [revision]);
+  }, [revision, day, before, history]);
   const kitchen = user.roleSlug === 'KITCHEN';
-  return <div className="staff-page"><StaffHeader user={user} title={kitchen ? 'Cozinha' : 'Atendimento'} /><main className="staff-container">
-    <div className="staff-page-heading"><div><h2>{kitchen ? 'Cada preparo no seu tempo' : 'Pedidos em andamento'}</h2><p>Atualização automática. As ações seguem seu perfil de acesso.</p></div><button className="button secondary" onClick={() => setRevision(value => value + 1)}>Atualizar pedidos</button></div>
+  return <div className="staff-page"><main className="staff-container">
+    <div className="staff-page-heading"><div><h2>{kitchen ? 'Cada preparo no seu tempo' : history ? 'Histórico de pedidos' : 'Pedidos em andamento'}</h2><p>Atualização automática. As ações seguem seu perfil de acesso.</p></div>{history && <label className="field"><span>Data do relatório</span><input type="date" value={day} onChange={event => { if (event.target.value) { setDay(event.target.value); setBefore(null); } }} /></label>}<button className="button secondary" onClick={() => setRevision(value => value + 1)}>Atualizar pedidos</button></div>
     {error && <p className="admin-alert" role="alert">{error}</p>}{loading && <p role="status">Carregando pedidos…</p>}
     {!loading && !orders.length && <div className="admin-surface admin-empty"><h3>Nenhum pedido nesta fila</h3><p>Os pedidos disponíveis para seu perfil aparecem aqui.</p></div>}
     <div className="staff-order-grid">{orders.map(order => <article className="admin-surface" key={order.number}>
@@ -54,5 +55,6 @@ export function StaffHome({ user }: { user: AdminIdentity }) {
         }}>{action.label}</button>;
       })}</div>
     </article>)}</div>
+    <nav className="staff-pagination" aria-label="Paginação dos pedidos"><button className="button secondary" disabled={!before} onClick={() => setBefore(null)}>Voltar ao início</button><button className="button secondary" disabled={!next} onClick={() => setBefore(next)}>Próximos pedidos</button></nav>
   </main></div>;
 }

@@ -21,7 +21,7 @@ export const orderSchema = z.object({ requestKey: z.uuid(), fulfillment: z.enum(
 const includeOrder = { items: true, events: { orderBy: { createdAt: 'asc' as const } } };
 type StoredOrder = Prisma.OrderGetPayload<{ include: typeof includeOrder }>;
 export function presentOrder(order: StoredOrder): Order {
-  return { id: `#${order.id}`, number: order.id, token: order.token, status: order.status as OrderStatus, createdAt: order.createdAt.toISOString(), fulfillment: order.fulfillment as Fulfillment,
+  return { version: order.version, id: `#${order.id}`, number: order.id, token: order.token, status: order.status as OrderStatus, createdAt: order.createdAt.toISOString(), fulfillment: order.fulfillment as Fulfillment,
     customer: order.customer as unknown as Customer, subtotalCents: order.subtotalCents, deliveryCents: order.deliveryCents, totalCents: order.totalCents,
     items: order.items.map(item => ({ configuration: item.configuration as unknown as CartItem, title: item.title, details: item.details as string[], unitCents: item.unitCents })),
     events: order.events.map(event => ({ status: event.status as OrderStatus, createdAt: event.createdAt.toISOString() })),

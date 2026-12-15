@@ -5,7 +5,7 @@
 - [x] Etapa 01: Análise e diagnóstico
 - [x] Etapa 02: Banco de dados e migrations
 - [x] Etapa 03: Funcionários e permissões
-- [ ] Etapa 04: Reestruturação administrativa
+- [x] Etapa 04: Reestruturação administrativa
 - [ ] Etapa 05: Taxas de entrega
 - [ ] Etapa 06: Horários e separador
 - [ ] Etapa 07: Central de pedidos
@@ -26,7 +26,7 @@
 
 O usuário autorizou continuar pelas etapas 02 a 17 em sequência, começando pela 02. Essa orientação substitui as limitações de avançar entre etapas dos blocos anteriores. Permanecem proibidos deploy, migrations/seed em produção, apagamento de dados operacionais e homologação física sem equipamento real.
 
-Etapas 02 e 03 concluídas localmente; próxima etapa autorizada: **04, reestruturação administrativa**. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
+Etapas 02 a 04 concluídas localmente; próxima etapa autorizada: **05, taxas de entrega**. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
 
 ### Resultado da etapa 02
 
@@ -53,6 +53,18 @@ Página /admin/funcionarios com pesquisa, filtros, paginação, cadastro/ediçã
 Validação: suíte final com **90 testes aprovados**, incluindo 12 específicos de autenticação/permissões, revogação de permissão com sessão ainda existente e corrida de dois administradores; build e typecheck aprovados. A suíte completa Playwright teve 39 aprovações e uma falha nova por rótulo acessível da senha; o rótulo foi corrigido. Após inspeção visual, o cabeçalho em 768 px também foi ajustado. Os dois cenários novos foram reexecutados e passaram, cobrindo CRUD, desativação, senha, bloqueios de API, fila/cozinha e impressão simulada. Cinco resoluções verificadas sem overflow ou sobreposição do cabeçalho. Nenhuma homologação física declarada.
 
 Documentação: docs/EMPLOYEES.md e docs/PERMISSIONS.md. Referência funcional 21st documentada; componentes nativos e tokens Passira preservados, sem dependências novas. A revisão 21st da página de funcionários não apontou achados. Testes antigos de serviço agora utilizam uma sessão administrativa sintética real, sem exceções de autorização no código de produção.
+
+### Resultado da etapa 04
+
+AdminPanel foi substituído por layout, navegação por permissão, módulos e consultas específicas. Sidebar fixa e recolhível, menu móvel acessível, cabeçalho com logo/estabelecimento/página/conta/perfil/logout e conexão medida por consulta autenticada. Gerente tem dashboard operacional sem relatório financeiro; cozinha continua com seleção mínima no backend. Módulos futuros não aparecem como links vazios.
+
+Produtos e despesas têm paginação de 20 registros; edição de produto carrega os dados completos somente quando aberta. Dashboard agrega no banco; histórico e fila têm limites. API antiga de dashboard reutiliza as consultas, preservando os cálculos de custos/despesas. O aviso global consulta apenas identificadores/estados, sem baixar produtos ou histórico completo. Formulários existentes de conteúdo, entrega legada e custos foram preservados e separados. Foram criados os 12 componentes reutilizáveis solicitados e o hook de requisição com cancelamento, limite de espera, proteção contra sobreposição e backoff.
+
+Validação: **91 testes de funções/integração aprovados** e **41 testes Playwright aprovados na rodada completa**; typecheck e build aprovados. Correções reproduzidas durante o trabalho: retorno de foco ao fechar diálogo, persistência do aviso visual, isolamento de consultas por módulo e bloqueio indevido após sucessivos logins válidos. O contador de falhas da conta é limpo após autenticação válida; limite independente por IP permanece. O teste executou 12 logins válidos e verificou rotação de sessão. Primeiras rodadas de navegador tiveram falhas de seletores antigos, temporização do relógio simulado e captura anterior à estabilização das fontes, corrigidas antes da rodada integral aprovada.
+
+Cinco resoluções: 375x812, 390x844, 768x1024, 1366x768 e 1920x1080, sem overflow nos cenários de módulos e funcionários. Screenshots em test-results/admin-shell-*.png e employees-*.png, inspecionados em mobile/desktop. Menu móvel validado com Escape e retorno de foco; conexão validada offline e após reconexão. A revisão auxiliar 21st de três componentes não apresentou achados, com uma linha longa não analisada pela ferramenta. Não equivale a auditoria WCAG completa.
+
+Documentação e inventário em docs/ADMIN-PANEL.md. Nenhuma dependência nova ou alteração no banco. A central incremental, novo dashboard por períodos, regiões DeliveryZone e demais módulos serão integrados nas próximas etapas autorizadas. Sem teste de hardware ou migração em produção.
 
 O registro abaixo descreve a auditoria anterior e deve ser interpretado como histórico, não como limitação da autorização atual.
 

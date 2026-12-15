@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
-import { currentAdmin, adminIdentity } from '@/server/auth';
-import { AdminPanel } from '@/components/admin-panel';
-import { StaffHome } from '@/components/admin/staff-home';
+import { currentAdmin } from '@/server/auth';
+import { hasPermission } from '@/server/authorization';
+import { OverviewPage } from '@/components/admin/overview-page';
 export const metadata = { title: 'Painel administrativo | Passira', robots: { index: false, follow: false } };
 export default async function AdminPage() {
   const admin = await currentAdmin(); if (!admin) redirect('/admin/entrar/');
-  const user = adminIdentity(admin);
-  return user.roleSlug === 'ADMIN' ? <AdminPanel email={admin.email} /> : <StaffHome user={user} />;
+  if (!hasPermission(admin, 'dashboard.view')) redirect(hasPermission(admin, 'orders.view') ? '/admin/pedidos/' : '/admin/cozinha/');
+  return <OverviewPage />;
 }

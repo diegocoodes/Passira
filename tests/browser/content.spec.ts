@@ -13,7 +13,7 @@ test('administrator edits storefront content and customers see persisted changes
   await page.getByLabel('Senha', { exact: true }).fill('senha-apenas-para-testes-123456');
   await page.getByRole('button', { name: 'Entrar no painel' }).click();
   await expect(page.getByRole('heading', { name: 'Sua operação, à vista.', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Conteúdo da loja', exact: true }).click();
+  await page.getByRole('link', { name: 'Estabelecimento', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Banner principal', exact: true })).toBeVisible();
   const original: StorefrontContent = await (await page.request.get('/api/admin/content/')).json();
   const customerContext = await browser.newContext();
@@ -35,9 +35,9 @@ test('administrator edits storefront content and customers see persisted changes
     await expect(page.getByLabel('Produto em destaque 1', { exact: true })).toHaveValue(reordered[0]);
     await expect(page.getByLabel('Prévia do banner')).toContainText('Pizza na mesa');
     await page.getByRole('button', { name: 'Salvar conteúdo da loja', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Conteúdo salvo.');
+    await expect(page.getByRole('status').filter({ hasText: 'Conteúdo salvo.' })).toContainText('Conteúdo salvo.');
     await page.reload();
-    await page.getByRole('button', { name: 'Conteúdo da loja', exact: true }).click();
+    await page.getByRole('link', { name: 'Estabelecimento', exact: true }).click();
     await expect(page.getByLabel('Título do banner', { exact: true })).toHaveValue('Pizza na mesa');
     const saved: StorefrontContent = await (await page.request.get('/api/admin/content/')).json();
     expect(saved.selection.productIds).toEqual(reordered);
@@ -65,7 +65,7 @@ test('administrator edits storefront content and customers see persisted changes
     await expect(page.getByLabel('Produto em destaque 4', { exact: true })).toBeVisible();
     for (let index = 4; index > 0; index--) await page.getByRole('button', { name: `Remover destaque ${index}`, exact: true }).click();
     await page.getByRole('button', { name: 'Salvar conteúdo da loja', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Conteúdo salvo.');
+    await expect(page.getByRole('status').filter({ hasText: 'Conteúdo salvo.' })).toContainText('Conteúdo salvo.');
     await customer.reload();
     await expect(customer.locator('.house-selection')).toHaveCount(0);
     await expect(customer.getByRole('link', { name: 'Destaques', exact: true })).toHaveCount(0);

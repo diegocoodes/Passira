@@ -4,8 +4,6 @@ import { db } from './db';
 import { getCatalog, json } from './catalog';
 import { HttpError } from './auth';
 import type { Price, Product } from '@/data/types';
-import { dayBounds } from '@/lib/order-status';
-import { presentOrder } from './order-service';
 import { recordLog, type LogActor } from './system-logs';
 import { isContentImage } from '@/lib/storefront-content';
 import { requirePermission, hasPermission, assertCurrentPermission } from './authorization';
@@ -56,21 +54,7 @@ export async function adminCatalog() {
 }
 export async function dashboard(day: string) {
   await requirePermission('finance.view');
-  let bounds; try { bounds = dayBounds(day); } catch { throw new HttpError(400, 'Escolha uma data válida.'); }
-  const [orders, expenses, activeOrders] = await Promise.all([
-    db().order.findMany({ where: { OR: [{ createdAt: { gte: bounds.start, lt: bounds.end } }, { completedAt: { gte: bounds.start, lt: bounds.end } }] }, include: { items: true, events: { orderBy: { createdAt: 'asc' } } }, orderBy: { id: 'desc' } }),
-    db().expense.findMany({ where: { day }, orderBy: { createdAt: 'desc' } }),
-    db().order.findMany({ where: { status: { notIn: ['completed', 'cancelled'] } }, include: { items: true, events: { orderBy: { createdAt: 'asc' } } }, orderBy: { id: 'asc' } }),
-  ]);
-  const completed = orders.filter(order => order.status === 'completed' && order.completedAt && order.completedAt >= bounds.start && order.completedAt < bounds.end);
-  const revenue = completed.reduce((sum, order) => sum + order.subtotalCents, 0);
-  const deliveryRevenue = completed.reduce((sum, order) => sum + order.deliveryCents, 0);
-  const items = completed.flatMap(order => order.items);
-  const missingCosts = items.filter(item => item.unitCostCents === null).reduce((sum, item) => sum + item.quantity, 0);
-  const costs = items.reduce((sum, item) => sum + (item.unitCostCents || 0) * item.quantity, 0);
-  const expenseTotal = expenses.reduce((sum, expense) => sum + expense.cents, 0);
-  const rankings = new Map<string, { id: string; name: string; quantity: number; revenue: number }>();
-  for (const item of items) { const row = rankings.get(item.productId) || { id: item.productId, name: item.title, quantity: 0, revenue: 0 }; row.quantity += item.quantity; row.revenue += item.unitCents * item.quantity; rankings.set(item.productId, row); }
-  const topProducts = [...rankings.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue);
-  return { day, received: orders.filter(order => order.createdAt >= bounds.start && order.createdAt < bounds.end).length, completed: completed.length, cancelled: orders.filter(order => order.status === 'cancelled').length, revenue, deliveryRevenue, costs, expenses: expenseTotal, profit: missingCosts ? null : revenue - costs - expenseTotal, missingCosts, topProducts, orders: orders.map(presentOrder), activeOrders: activeOrders.map(presentOrder), expenseRows: expenses };
+  const { readOverview, listLegacyOrders, listExpenses } = await import('./admin-queries');
+  const [summary, history, active, expenses] = await Promise.all([readOverview(day), listLegacyOrders({ day, mode: 'history' }), listLegacyOrders({ day }), listExpenses({ day })]);
+  return { ...summary, ...summary.finance!, orders: history.orders, activeOrders: active.orders, expenseRows: expenses.entries };
 }

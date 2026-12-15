@@ -12,7 +12,8 @@ test('administrator manages employees and kitchen receives only authorized data 
   for (const [width, height] of [[375, 812], [390, 844], [768, 1024], [1366, 768], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     await expect(page.getByRole('button', { name: 'Cadastrar funcionário', exact: true })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const headerOverlap = await page.evaluate(() => {
       const title = document.querySelector('.staff-heading')!.getBoundingClientRect();
       const account = document.querySelector('.staff-account')!.getBoundingClientRect();

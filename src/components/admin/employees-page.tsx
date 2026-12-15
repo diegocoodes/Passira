@@ -7,7 +7,6 @@ import { createEmployeeSchema, employeeSchema, employeePasswordSchema } from '@/
 import { roleLabels, roleSlugs } from '@/lib/permissions';
 import { requestJson } from '@/lib/api-client';
 import { Dialog } from '../dialog';
-import { StaffHeader } from './staff-header';
 
 export function EmployeesPage({ user }: { user: AdminIdentity }) {
   const [data, setData] = useState<EmployeePage | null>(null);
@@ -37,7 +36,7 @@ export function EmployeesPage({ user }: { user: AdminIdentity }) {
     finally { setBusy(false); }
   };
   return <div className="staff-page">
-    <StaffHeader user={user} title="Funcionários" />
+
     <main className="staff-container">
       <div className="staff-page-heading"><div><h2>A equipe certa em cada tarefa</h2><p>Defina os acessos e acompanhe quem cuida da operação.</p></div><button className="button primary" onClick={() => { setError(''); setEditor('new'); }}><Plus size={18} />Cadastrar funcionário</button></div>
       {error && !editor && !passwordTarget && <p className="admin-alert" role="alert">{error}</p>}{notice && <p className="admin-success" role="status">{notice}</p>}

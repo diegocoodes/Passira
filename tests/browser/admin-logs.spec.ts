@@ -25,7 +25,7 @@ test('administrators inspect and export persistent logs without exposing submitt
   expect(records.entries[0].summary).toBe('Despesa cadastrada');
   expect(JSON.stringify(records)).not.toContain(privateValue);
   expect(JSON.stringify(records)).not.toContain('529.982.247-25');
-  await page.getByRole('button', { name: 'Registros', exact: true }).click();
+  await page.getByRole('link', { name: 'Registros', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'O que aconteceu na loja' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Área', exact: true }).selectOption('expenses');
   await page.getByRole('textbox', { name: 'Buscar nos registros' }).fill(expense.id);

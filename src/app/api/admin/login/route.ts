@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { api, readJson } from '@/server/http';
 import { db } from '@/server/db';
-import { HttpError, hashPassword, rateLimit, startSession, verifyPassword } from '@/server/auth';
+import { HttpError, hashPassword, rateLimit, startSession, verifyPassword, digest } from '@/server/auth';
 import { safeRecordLog } from '@/server/system-logs';
 import { clientAddress } from '@/server/request-security';
 const dummyHash = hashPassword('invalid-password-placeholder');
@@ -18,6 +18,9 @@ export async function POST(request: Request) {
       throw new HttpError(401, 'Email ou senha incorretos.');
     }
     await startSession(admin.id, admin);
+    // Successful authentication resets consecutive failures for this account.
+    // The independent IP throttle still limits repeated successful requests.
+    await db().rateLimit.deleteMany({ where: { id: digest(`login:${email}`) } });
     return { ok: true };
   }, request);
 }

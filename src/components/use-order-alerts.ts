@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import type { Order } from '@/data/types';
+type AlertOrder = { id: string; number?: number; status: string };
 
-export function newlyReceived(known: Set<string>, orders: Order[]) {
+export function newlyReceived(known: Set<string>, orders: AlertOrder[]) {
   return orders.filter(order => order.status === 'received' && !known.has(String(order.number || order.id)));
 }
 
@@ -19,7 +19,7 @@ function playTone(context: AudioContext) {
   });
 }
 
-export function useOrderAlerts(orders: Order[] | undefined) {
+export function useOrderAlerts(orders: AlertOrder[] | undefined) {
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const [soundError, setSoundError] = useState('');
@@ -36,7 +36,6 @@ export function useOrderAlerts(orders: Order[] | undefined) {
       if (enabled && audio.current) playTone(audio.current);
     }
   }, [orders, enabled]);
-  useEffect(() => { if (!message) return; const timeout = window.setTimeout(() => setMessage(''), 12000); return () => window.clearTimeout(timeout); }, [message]);
   useEffect(() => () => { if (audio.current && audio.current.state !== 'closed') void audio.current.close().catch(() => {}); }, []);
   const toggle = async () => {
     if (changing) return;

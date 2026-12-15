@@ -1,0 +1,57 @@
+.module-shell { --sidebar-width: 248px; min-height: 100dvh; background: var(--surface); color: var(--ink); }
+.module-shell.collapsed { --sidebar-width: 84px; }
+.module-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: var(--sidebar-width); background: var(--white); border-right: 1px solid var(--line); padding: 20px 12px; display: flex; flex-direction: column; overflow-y: auto; }
+.module-brand { display: flex; gap: 12px; align-items: center; padding: 4px 8px 20px; color: var(--ink); text-decoration: none; font: 600 23px/1 var(--display); }
+.module-brand .brand-logo { width: 58px; flex: 0 0 58px; }
+.module-brand small { font: 600 12px/1.4 var(--sans); letter-spacing: .08em; }
+.module-nav-group { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .09em; margin: 22px 12px 8px; }
+.module-sidebar nav a, .module-mobile-nav nav a { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 10px 12px; color: var(--ink); text-decoration: none; border-radius: 6px; font-size: 14px; }
+.module-sidebar nav a svg { flex-shrink: 0; }
+.module-sidebar nav a:hover, .module-mobile-nav nav a:hover { background: var(--surface); }
+.module-sidebar nav a.active, .module-mobile-nav nav a.active { color: var(--red); background: #fff1f0; font-weight: 700; box-shadow: inset 3px 0 var(--red); }
+.module-public-link { padding: 24px 12px; font-size: 13px; color: var(--muted); margin-top: auto; }
+.module-collapse { width: 100%; flex-shrink: 0; }
+.collapsed .module-sidebar .module-brand > span, .collapsed .module-sidebar nav a span, .collapsed .module-sidebar .module-nav-group, .collapsed .module-collapse span, .collapsed .module-public-link { display: none; }
+.collapsed .module-sidebar nav > div { margin-top: 8px; }
+.collapsed .module-sidebar .module-brand { padding-inline: 0; }
+.module-main { margin-left: var(--sidebar-width); min-width: 0; }
+.module-header { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; min-height: 96px; border-bottom: 1px solid var(--line); padding: 20px 32px; background: var(--white); }
+.module-header h1 { font-size: 32px; }
+.module-account { width: auto; border: 0; padding: 0; gap: 22px; }
+.module-account details { position: relative; }
+.module-account summary { cursor: pointer; display: grid; gap: 3px; min-height: 44px; padding: 4px 16px; border-left: 1px solid var(--line); }
+.module-account summary:after { content: '⌄'; position: absolute; right: 0; top: 10px; color: var(--muted); }
+.module-shell .staff-heading { min-width: 150px; }
+.module-account details nav { position: absolute; right: 0; top: 100%; min-width: 220px; z-index: 35; padding: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #0001; display: grid; gap: 10px; }
+.connection-status { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.connection-status i { width: 7px; height: 7px; background: var(--muted); border-radius: 50%; flex-shrink: 0; }
+.connection-status.online i { background: var(--green-dark); }
+.connection-status.offline { color: var(--red); }
+.connection-status.offline i { background: var(--red); }
+.module-content { max-width: 1700px; margin: auto; padding: 24px 32px 40px; outline: none; }
+.module-content .staff-container { padding: 0; }
+.module-content .staff-page { min-height: 0; }
+.module-content .admin-surface { margin-bottom: 24px; }
+.module-content .admin-surface h2 { font: 600 28px/1.2 var(--display); margin-bottom: 20px; }
+.module-content .staff-page-heading { margin-top: 20px; }
+.module-order-notifications { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+.module-order-notifications > p { margin: 0; }
+.module-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.module-filters { display: grid; grid-template-columns: minmax(150px, 2fr) minmax(150px, 1fr); gap: 20px; margin-bottom: 24px; }
+.module-content .field input, .module-content .field select { min-height: 46px; font-size: 16px; width: 100%; }
+.module-loading { display: flex; align-items: center; gap: 10px; padding: 30px 0; color: var(--muted); }
+.module-product-name { display: flex; gap: 12px; align-items: center; min-width: 180px; }
+.module-product-name img { object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.module-total { margin: 20px 0; }
+.module-big-number { font: 600 64px/1 var(--display); margin: 24px 0; }
+.module-footer { padding: 20px 32px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+.module-menu-toggle { display: none; }
+.module-header-logo { display: block; flex: 0 0 40px; }
+.module-header-logo .brand-logo { width: 40px; }
+.module-mobile-nav { padding: 20px; min-width: min(320px, 90vw); }
+.module-skip { position: fixed; z-index: 100; left: 16px; top: -100px; padding: 12px 20px; background: var(--white); color: var(--red); }
+.module-skip:focus { top: 10px; }
+@media (max-width: 1150px) { .module-header { gap: 12px; } .module-account { width: 100%; padding-top: 12px; justify-content: space-between; border-top: 1px solid var(--line); } }
+@media (max-width: 900px) { .module-sidebar { display: none; } .module-main { margin-left: 0; } .module-menu-toggle { display: flex; } .module-header { padding: 18px 20px; } .module-content { padding: 20px; } }
+@media (max-width: 540px) { .module-header h1 { font-size: 28px; } .module-content { padding: 16px; } .module-account { gap: 8px; } .module-account summary { padding-inline: 8px; } .module-account summary strong { max-width: 160px; overflow-wrap: anywhere; } .connection-status { max-width: 130px; font-size: 11px; } .module-filters { grid-template-columns: 1fr; } .module-content .admin-surface { padding: 20px 16px; } .module-footer { padding: 20px; } .module-order-notifications > button { width: 100%; } .module-shell .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .module-shell .admin-stat { padding: 16px 12px; } .module-shell .admin-stat strong { font-size: 28px; overflow-wrap: anywhere; } }
+@media (max-width: 420px) { .module-shell .staff-filters { grid-template-columns: minmax(0, 1fr); } }

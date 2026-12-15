@@ -4,7 +4,7 @@ import { api, readJson } from '@/server/http';
 import { db } from '@/server/db';
 import { getCatalog, json } from '@/server/catalog';
 import { recordLog } from '@/server/system-logs';
-import { hasPermission } from '@/server/authorization';
+import { hasPermission, assertCurrentPermission } from '@/server/authorization';
 import { HttpError } from '@/server/auth';
 const cents = z.number().int().min(0).max(10000000);
 export async function PUT(request: Request) { return api(async () => {
@@ -13,8 +13,9 @@ export async function PUT(request: Request) { return api(async () => {
   const catalog = await getCatalog();
   const { products: _products, prices: _prices, categories: _categories, ...settings } = catalog;
   await db().$transaction(async tx => {
+    await assertCurrentPermission(actor, 'delivery.manage', tx);
     await tx.catalogSetting.update({ where: { id: 'catalog' }, data: { data: json({ ...settings, deliveryRegions: data.deliveryRegions }) } });
-    if (hasPermission(actor, 'finance.view')) for (const addition of catalog.additions) await tx.additionCost.upsert({ where: { id: addition.id }, create: { id: addition.id, costCents: data.additionCosts[addition.id] ?? null }, update: { costCents: data.additionCosts[addition.id] ?? null } });
+    if (hasPermission(actor, 'finance.view')) for (const addition of catalog.additions.filter(addition => Object.hasOwn(data.additionCosts, addition.id))) await tx.additionCost.upsert({ where: { id: addition.id }, create: { id: addition.id, costCents: data.additionCosts[addition.id] ?? null }, update: { costCents: data.additionCosts[addition.id] ?? null } });
     await recordLog({ action: 'settings.delivery_updated', actor, details: { regionCount: data.deliveryRegions.length } }, tx);
   });
   return { ok: true };
