@@ -19,6 +19,7 @@ import './menu-categories.css';
 import './storefront-opening.css';
 import './house-reviews.css';
 import './customer-account.css';
+import './staff.css';
 export const metadata: Metadata = {
   title: 'Passira San Martin | Pizzaria e Restaurante',
   description: 'O cardápio da Passira San Martin: pizzas, pratos para compartilhar, petiscos e bebidas. Monte seu pedido para retirada ou entrega.',
@@ -26,8 +27,10 @@ export const metadata: Metadata = {
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
+  const requestHeaders = await headers();
+  if (requestHeaders.get('x-passira-path')?.startsWith('/admin')) return <html lang="pt-BR"><body>{children}</body></html>;
   const catalog = await getCatalog();
   const user = await currentCustomer();
-  const nonce = (await headers()).get('x-nonce') || undefined;
+  const nonce = requestHeaders.get('x-nonce') || undefined;
   return <html lang="pt-BR" data-type="place" data-scroll-behavior="smooth"><body><meta name="page-type" content="place" /><meta name="site-kind" content="other" /><meta name="page-kind" content="place" /><AccountProvider initialUser={user}><MenuProvider initial={catalog}>{children}</MenuProvider></AccountProvider><MetaPixel nonce={nonce} /></body></html>;
 }

@@ -27,6 +27,7 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   // Always replace client supplied values before Next.js extracts the nonce.
   headers.set('x-nonce', nonce);
+  headers.set('x-passira-path', request.nextUrl.pathname);
   headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);

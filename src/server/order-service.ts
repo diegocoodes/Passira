@@ -11,6 +11,8 @@ import { formatCpf } from '@/lib/format';
 import type { Prisma } from '@/generated/prisma/client';
 import { nextStatuses } from '@/lib/order-status';
 import { recordLog, type LogActor } from './system-logs';
+import { requirePermission, assertCurrentPermission } from './authorization';
+import type { PermissionKey } from '@/lib/permissions';
 
 const selection = z.object({ scope: z.enum(['size', 'product', 'flavor']), ownerId: z.string().max(100), groupId: z.string().max(100), quantities: z.record(z.string().max(100), z.number().int().min(0).max(99)) });
 export const itemSchema = z.object({ id: z.string().min(1).max(100), productId: z.string().max(100), priceId: z.string().max(100), flavorIds: z.array(z.string().max(100)).max(2), selections: z.array(selection).max(30), note: z.string().max(500), quantity: z.number().int().min(1).max(99) });
@@ -63,8 +65,8 @@ export async function createOrder(input: unknown, accountId: string, date = new 
     return Math.round(total);
   };
   if (payload.fulfillment === 'pickup') Object.assign(payload.customer, { cep: '', street: '', number: '', neighborhood: '', complement: '' });
-  const data = { accountId, token: randomBytes(24).toString('hex'), requestKey: payload.requestKey, requestHash: hash, fulfillment: payload.fulfillment, customer: json(payload.customer), subtotalCents: totals.subtotal, deliveryCents: totals.fee, totalCents: totals.total,
-    items: { create: totals.rows.map(row => ({ productId: row.item.productId, title: productById[row.item.productId].name, quantity: row.item.quantity, configuration: json(row.item), details: json(menu.itemDetails(row.item)), unitCents: row.cents!, unitCostCents: costOf(row.item) })) }, events: { create: { status: 'received' } } };
+  const data = { accountId, source: 'WEBSITE', paymentMethod: payload.customer.payment.toUpperCase(), paymentStatus: 'PENDING', token: randomBytes(24).toString('hex'), requestKey: payload.requestKey, requestHash: hash, fulfillment: payload.fulfillment, customer: json(payload.customer), subtotalCents: totals.subtotal, deliveryCents: totals.fee, totalCents: totals.total,
+    items: { create: totals.rows.map(row => ({ productId: row.item.productId, title: productById[row.item.productId].name, quantity: row.item.quantity, configuration: json(row.item), details: json(menu.itemDetails(row.item)), unitCents: row.cents!, unitCostCents: costOf(row.item) })) }, events: { create: { status: 'received', actorType: 'CUSTOMER', eventType: 'CREATED', source: 'WEBSITE', orderVersion: 1 } } };
   try {
     return await db().$transaction(async tx => {
       const order = await tx.order.create({ data, include: includeOrder });
@@ -104,15 +106,21 @@ export async function trackedOrderByNumber(number: number): Promise<PublicOrderT
   if (!order) throw new HttpError(404, 'Pedido não encontrado. Confira o número e tente novamente.');
   return { id: `#${order.id}`, number: order.id, status: order.status as OrderStatus, fulfillment: order.fulfillment as Fulfillment, createdAt: order.createdAt.toISOString(), events: order.events.map(event => ({ status: event.status as OrderStatus, createdAt: event.createdAt.toISOString() })) };
 }
-export async function changeStatus(id: number, expected: OrderStatus, status: OrderStatus, actor?: LogActor) {
+export async function changeStatus(id: number, expected: OrderStatus, status: OrderStatus, actor?: LogActor, expectedVersion?: number) {
+  const permission: PermissionKey = ({ received: 'orders.accept', accepted: 'orders.accept', preparing: 'orders.prepare', ready: 'orders.ready', out_for_delivery: 'orders.dispatch', completed: 'orders.complete', cancelled: 'orders.cancel' } as const)[status];
+  const authorized = await requirePermission(permission);
+  actor = authorized;
   return db().$transaction(async tx => {
+    await assertCurrentPermission(authorized, permission, tx);
     const order = await tx.order.findUnique({ where: { id } });
     if (!order) throw new HttpError(404, 'Pedido não encontrado.');
-    if (order.status !== expected) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
+    if (order.status !== expected || (expectedVersion !== undefined && order.version !== expectedVersion)) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
     if (!nextStatuses(expected, order.fulfillment as Fulfillment).includes(status)) throw new HttpError(400, 'Essa mudança de etapa não é permitida.');
-    const result = await tx.order.updateMany({ where: { id, status: expected }, data: { status, ...(status === 'completed' ? { completedAt: new Date() } : {}) } });
+    const now = new Date();
+    const timestamps = { ...(status === 'accepted' ? { acceptedAt: now } : {}), ...(status === 'preparing' ? { preparationStartedAt: now } : {}), ...(status === 'ready' ? { readyAt: now } : {}), ...(status === 'out_for_delivery' ? { dispatchedAt: now } : {}), ...(status === 'completed' ? { completedAt: now } : {}), ...(status === 'cancelled' ? { cancelledAt: now } : {}) };
+    const result = await tx.order.updateMany({ where: { id, status: expected, version: order.version }, data: { status, version: { increment: 1 }, ...timestamps } });
     if (!result.count) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
-    await tx.orderEvent.create({ data: { orderId: id, status } });
+    await tx.orderEvent.create({ data: { orderId: id, status, previousStatus: expected, actorAdminId: authorized.id, actorType: 'ADMIN', eventType: 'STATUS_CHANGED', orderVersion: order.version + 1, source: 'ADMIN' } });
     await recordLog({ action: 'orders.status_changed', actor, entityId: String(id), details: { previousStatus: expected, status } }, tx);
     return { ok: true };
   });

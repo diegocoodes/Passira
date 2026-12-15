@@ -25,6 +25,9 @@ export function orderPrintLines(order: Order): string[] {
 
 let previousCleanup: (() => void) | undefined;
 export function printOrder(order: Order) {
+  printTextLines(orderPrintLines(order));
+}
+export function printTextLines(lines: string[]) {
   previousCleanup?.();
   const receipt = document.createElement('section');
   receipt.id = 'passira-print-receipt';
@@ -33,7 +36,7 @@ export function printOrder(order: Order) {
   style.textContent = '#passira-print-receipt{display:none}@media print{@page{size:auto;margin:6mm}body{background:white!important;margin:0!important}body>:not(#passira-print-receipt){display:none!important}#passira-print-receipt{display:block!important;width:72mm;max-width:100%;color:black;background:white;font:12px/1.5 monospace}#passira-print-receipt pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:inherit}}';
   const content = document.createElement('pre');
   // Customer data is always text, including product names and notes.
-  content.textContent = orderPrintLines(order).join('\n');
+  content.textContent = lines.join('\n');
   receipt.append(style, content);
   document.body.append(receipt);
   const cleanup = () => { receipt.remove(); window.removeEventListener('afterprint', cleanup); clearTimeout(timeout); if (previousCleanup === cleanup) previousCleanup = undefined; };

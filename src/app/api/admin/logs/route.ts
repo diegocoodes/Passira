@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/server/auth';
+import { requirePermission } from '@/server/authorization';
 import { api } from '@/server/http';
 import { db } from '@/server/db';
 import { listLogs, logFilters, logsCsv } from '@/server/logs-query';
@@ -6,7 +6,7 @@ import { recordLog } from '@/server/system-logs';
 
 export async function GET(request: Request) {
   return api(async () => {
-    const actor = await requireAdmin();
+    const actor = await requirePermission('logs.view');
     const params = new URL(request.url).searchParams;
     const { where, format } = logFilters(params);
     if (format !== 'csv') return listLogs(params);

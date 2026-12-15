@@ -11,9 +11,9 @@ export async function POST(request: Request) {
     const email = data.email.toLowerCase();
     await rateLimit(`login-ip:${clientAddress(request)}`, 50, 900);
     await rateLimit(`login:${email}`, 10, 900);
-    const admin = await db().admin.findUnique({ where: { email } });
+    const admin = await db().admin.findUnique({ where: { email }, include: { role: true } });
     const valid = await verifyPassword(data.password, admin?.passwordHash || await dummyHash);
-    if (!admin || !valid) {
+    if (!admin || !valid || !admin.enabled || !admin.role) {
       await safeRecordLog({ action: 'access.login_failed', level: 'warning' });
       throw new HttpError(401, 'Email ou senha incorretos.');
     }

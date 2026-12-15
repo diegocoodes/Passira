@@ -4,6 +4,7 @@ import { logCategories, logLevels, type LogEntry } from '@/lib/system-logs';
 import { dayBounds } from '@/lib/order-status';
 import { db } from './db';
 import { HttpError } from './auth';
+import { requirePermission } from './authorization';
 
 export function logFilters(params: URLSearchParams) {
   const values = z.object({
@@ -26,6 +27,7 @@ export function logFilters(params: URLSearchParams) {
 }
 
 export async function listLogs(params: URLSearchParams) {
+  await requirePermission('logs.view');
   const { where, cursor } = logFilters(params);
   const [rows, total] = await Promise.all([
     db().systemLog.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), take: 51 }),

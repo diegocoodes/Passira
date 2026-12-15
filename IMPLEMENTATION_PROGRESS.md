@@ -4,7 +4,7 @@
 
 - [x] Etapa 01: Análise e diagnóstico
 - [x] Etapa 02: Banco de dados e migrations
-- [ ] Etapa 03: Funcionários e permissões
+- [x] Etapa 03: Funcionários e permissões
 - [ ] Etapa 04: Reestruturação administrativa
 - [ ] Etapa 05: Taxas de entrega
 - [ ] Etapa 06: Horários e separador
@@ -26,7 +26,7 @@
 
 O usuário autorizou continuar pelas etapas 02 a 17 em sequência, começando pela 02. Essa orientação substitui as limitações de avançar entre etapas dos blocos anteriores. Permanecem proibidos deploy, migrations/seed em produção, apagamento de dados operacionais e homologação física sem equipamento real.
 
-Etapa 02 concluída localmente; próxima etapa autorizada: **03, funcionários e permissões**. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
+Etapas 02 e 03 concluídas localmente; próxima etapa autorizada: **04, reestruturação administrativa**. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
 
 ### Resultado da etapa 02
 
@@ -41,6 +41,18 @@ Validação final da etapa 02: **78 testes aprovados**, incluindo 20 novos casos
 Arquivos: schemas canônico/derivados, seis migration.sql novos, gerador, package.json (apenas scripts), contratos/perfis, bootstrap/importação, dois scripts CLI, tests/database-v1.test.ts e oito documentos em docs/database. Nenhuma dependência instalada ou atualizada. Documentação de rollout, rollback e pendências em docs/database; a ausência de definição de separador continua pendência comercial.
 
 Antes de liberar RBAC, adaptar o setup do primeiro administrador para atribuir ADMIN explicitamente, verificar enabled e versão da sessão, proteger o último administrador ativo e aplicar projeções por papel no servidor. Não retornar a código sem RBAC com funcionários limitados habilitados. Continuar pela etapa 03 conforme a autorização do usuário.
+
+### Resultado da etapa 03
+
+Admin/Session e papéis existentes foram integrados ao login. Conta ativa, perfil atribuído, expiração e authorizationVersion são conferidos no servidor. Primeiro administrador de db:setup recebe ADMIN; conta sem perfil não autentica. Login válido registra lastLoginAt. Edição, troca de perfil, senha, ativação e revogação encerram sessões. Proteção do último ADMIN serializa mudanças pelo registro Role ADMIN, com verificação de ator dentro da transação.
+
+Funções centrais: adminFromToken, getCurrentAdmin/currentAdmin, requireAuth, hasPermission, requirePermission, requireAnyPermission e assertCurrentPermission. APIs e serviços administrativos exigem permissões explícitas. Consultas da cozinha e sua impressão manual não selecionam nem retornam cliente, CPF, contato, endereço ou valores. Layout administrativo foi separado dos providers/dados da loja; Proxy sobrescreve o cabeçalho interno de caminho.
+
+Página /admin/funcionarios com pesquisa, filtros, paginação, cadastro/edição, perfil, ativação/desativação, redefinição de senha, último acesso e revogação de sessões. /admin/conta permite senha própria e encerramento de todos os acessos. Atendente/cozinha recebem fila reduzida e ações autorizadas; navegação completa por módulo segue na etapa 04. Impressão aqui é alternativa manual do navegador, não fila/agente automático.
+
+Validação: suíte final com **90 testes aprovados**, incluindo 12 específicos de autenticação/permissões, revogação de permissão com sessão ainda existente e corrida de dois administradores; build e typecheck aprovados. A suíte completa Playwright teve 39 aprovações e uma falha nova por rótulo acessível da senha; o rótulo foi corrigido. Após inspeção visual, o cabeçalho em 768 px também foi ajustado. Os dois cenários novos foram reexecutados e passaram, cobrindo CRUD, desativação, senha, bloqueios de API, fila/cozinha e impressão simulada. Cinco resoluções verificadas sem overflow ou sobreposição do cabeçalho. Nenhuma homologação física declarada.
+
+Documentação: docs/EMPLOYEES.md e docs/PERMISSIONS.md. Referência funcional 21st documentada; componentes nativos e tokens Passira preservados, sem dependências novas. A revisão 21st da página de funcionários não apontou achados. Testes antigos de serviço agora utilizam uma sessão administrativa sintética real, sem exceções de autorização no código de produção.
 
 O registro abaixo descreve a auditoria anterior e deve ser interpretado como histórico, não como limitação da autorização atual.
 

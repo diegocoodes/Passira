@@ -1,0 +1,66 @@
+.staff-page { min-height: 100dvh; background: var(--surface); color: var(--ink); }
+.staff-header { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; background: var(--white); border-bottom: 1px solid var(--line); padding: 18px clamp(16px, 3vw, 40px); }
+.staff-header .brand-logo { width: 105px; }
+.staff-heading { min-width: 180px; flex: 1; }
+.staff-heading h1 { font: 600 clamp(28px, 3vw, 40px)/1.1 var(--display); margin: 3px 0 0; }
+.staff-account { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.staff-account > span { display: grid; gap: 3px; margin-right: 10px; }
+.staff-account small { color: var(--muted); }
+.staff-account .button { min-height: 44px; }
+.staff-container { width: 100%; max-width: 1480px; margin: auto; padding: 32px clamp(16px, 3vw, 40px); }
+.staff-page-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; }
+.staff-page-heading h2 { font: 600 clamp(28px, 3vw, 36px)/1.2 var(--display); }
+.staff-page-heading p { color: var(--muted); margin-top: 8px; }
+.staff-filters { display: grid; grid-template-columns: minmax(160px, 2fr) repeat(2, minmax(130px, 1fr)); align-items: end; gap: 16px; margin-bottom: 24px; }
+.staff-page .field { min-width: 0; }
+.staff-page .field input, .staff-page .field select, .staff-dialog-form input, .staff-dialog-form select { font-size: 16px; min-height: 46px; width: 100%; }
+.staff-search { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding-left: 12px; }
+.staff-search input { border: 0; min-width: 0; }
+.staff-table-wrap { max-width: 100%; overflow-x: auto; }
+.staff-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.staff-table th { color: var(--muted); background: var(--surface); font-weight: 600; white-space: nowrap; }
+.staff-table td, .staff-table th { padding: 16px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.staff-table td:first-child { min-width: 150px; overflow-wrap: anywhere; }
+.staff-table td > small { display: block; color: var(--muted); margin-top: 5px; }
+.staff-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.staff-actions .button { min-height: 44px; font-size: 13px; padding-inline: 12px; }
+.staff-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.staff-status:before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.staff-status.active { color: var(--green-dark); }
+.staff-pagination { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: 24px; }
+.staff-pagination > div { display: flex; gap: 10px; }
+.staff-dialog-form { display: grid; gap: 20px; padding: 24px; width: 100%; min-width: 0; max-height: 70dvh; overflow-y: auto; }
+.staff-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding-top: 8px; }
+.staff-dialog-form .admin-checkbox input { width: 20px; min-height: 20px; }
+.staff-order-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
+.staff-order-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.staff-order-heading h3 { font: 600 30px/1.2 var(--display); }
+.staff-order-items { list-style: none; padding: 0; margin: 20px 0; }
+.staff-order-items li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.staff-order-items p { margin-top: 6px; overflow-wrap: anywhere; }
+.staff-account-page { max-width: 800px; }
+.staff-account-page h3 { margin-top: 28px; }
+.staff-account-page .staff-dialog-form { padding-inline: 0; max-height: none; overflow: visible; }
+.admin-extra-links { display: grid; gap: 8px; padding: 14px 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 1000px) {
+  .staff-account { width: 100%; padding-top: 12px; border-top: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  .staff-header { gap: 12px; }
+  .staff-header .brand-logo { width: 80px; }
+  .staff-account { width: 100%; padding-top: 12px; border-top: 1px solid var(--line); }
+  .staff-account > span { width: 100%; }
+  .staff-account .button { flex: 1; }
+  .staff-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staff-filters > :first-child { grid-column: 1 / -1; }
+  .staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  .staff-table, .staff-table tbody, .staff-table tr { display: block; }
+  .staff-table tr { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+  .staff-table td { display: block; border: 0; padding: 9px 0; }
+  .staff-table td:before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+  .staff-page .admin-surface { padding: 20px 16px; }
+  .staff-dialog-form { padding: 20px; }
+  .staff-dialog-actions > .button { flex: 1; }
+  .admin-extra-links { display: flex; flex-wrap: wrap; }
+}

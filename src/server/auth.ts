@@ -1,34 +1,51 @@
 import { randomBytes, createHash } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { cookies } from 'next/headers';
 import { db } from './db';
 import { recordLog, setLogActor, type LogActor } from './system-logs';
+import { permissionLabels, roleSlugs, type PermissionKey, type RoleSlug } from '@/lib/permissions';
+import type { AdminIdentity } from '@/lib/admin';
 
 const COOKIE = 'passira-admin';
 export { hashPassword, verifyPassword } from './passwords';
 export const digest = (token: string) => createHash('sha256').update(token).digest('hex');
-export async function currentAdmin() {
-  const token = (await cookies()).get(COOKIE)?.value;
+const sessionContext = new AsyncLocalStorage<string>();
+// Allows server jobs and isolated service tests to use the same persisted
+// session authentication. No identity or permission is accepted from payloads.
+export function withAdminSession<T>(token: string, handler: () => T) { return sessionContext.run(token, handler); }
+export async function adminFromToken(token?: string) {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const session = await db().session.findUnique({ where: { id: digest(token) }, include: { admin: true } });
-  return session && session.expiresAt > new Date() ? session.admin : null;
+  const session = await db().session.findUnique({ where: { id: digest(token) }, include: { admin: { include: { role: { include: { permissions: { include: { permission: true } } } } } } } });
+  const admin = session?.admin, role = admin?.role;
+  if (!session || session.expiresAt <= new Date() || !admin?.enabled || session.authorizationVersion !== admin.authorizationVersion || !role || !roleSlugs.includes(role.slug as RoleSlug)) return null;
+  const permissionKeys = role.permissions.map(row => row.permission.key).filter((key): key is PermissionKey => key in permissionLabels);
+  return { ...admin, role, permissionKeys };
 }
+export type AuthAdmin = NonNullable<Awaited<ReturnType<typeof adminFromToken>>>;
+export const adminIdentity = (admin: AuthAdmin): AdminIdentity => ({ id: admin.id, name: admin.name || 'Administrador', email: admin.email, roleSlug: admin.role.slug as RoleSlug, roleName: admin.role.name, permissionKeys: admin.permissionKeys });
+export async function currentAdmin() { return adminFromToken(sessionContext.getStore() ?? (await cookies()).get(COOKIE)?.value); }
+export const getCurrentAdmin = currentAdmin;
 export async function requireAdmin() {
   const admin = await currentAdmin();
   if (!admin) throw new HttpError(401, 'Entre no painel para continuar.');
   setLogActor(admin);
   return admin;
 }
+export const requireAuth = requireAdmin;
 export async function startSession(adminId: string, actor?: LogActor) {
   const jar = await cookies();
   const previousToken = jar.get(COOKIE)?.value;
   const token = randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await db().$transaction(async tx => {
+    const admin = await tx.admin.findUnique({ where: { id: adminId }, include: { role: true } });
+    if (!admin?.enabled || !admin.role) throw new HttpError(401, 'Email ou senha incorretos.');
     await tx.session.deleteMany({ where: { OR: [
       ...(previousToken ? [{ id: digest(previousToken) }] : []),
       { adminId, expiresAt: { lte: new Date() } },
     ] } });
-    await tx.session.create({ data: { id: digest(token), adminId, expiresAt } });
+    await tx.session.create({ data: { id: digest(token), adminId, expiresAt, authorizationVersion: admin.authorizationVersion } });
+    await tx.admin.update({ where: { id: adminId }, data: { lastLoginAt: new Date() } });
     await recordLog({ action: 'access.login', actor }, tx);
   });
   jar.set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', expires: expiresAt });

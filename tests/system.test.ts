@@ -1,4 +1,4 @@
-import test, { before, after } from 'node:test';
+import nodeTest, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { db } from '../src/server/db';
 import { seedCatalog, getCatalog } from '../src/server/catalog';
 import { saveProduct, dashboard } from '../src/server/admin-service';
 import { changeStatus, createOrder, trackedOrder, trackedOrderByNumber } from '../src/server/order-service';
-import { hashPassword, verifyPassword, HttpError, rateLimit, digest } from '../src/server/auth';
+import { hashPassword, verifyPassword, HttpError, rateLimit, digest, withAdminSession } from '../src/server/auth';
 import { nextStatuses, todayInRecife, dayBounds } from '../src/lib/order-status';
 import { createMenu } from '../src/lib/menu';
 import { checkOrigin } from '../src/server/http';
@@ -27,6 +27,8 @@ import { customerOrders, customerOrder } from '../src/server/order-service';
 import { accountDestination } from '../src/lib/account';
 
 const folder = mkdtempSync(path.join(tmpdir(), 'passira-tests-'));
+const adminTestToken = 'e'.repeat(64);
+const test = (name: string, run: () => void | Promise<void>) => nodeTest(name, () => withAdminSession(adminTestToken, run));
 const postgresUrl = process.env.TEST_POSTGRES_URL;
 const mysqlUrl = process.env.TEST_MYSQL_URL;
 if (postgresUrl && mysqlUrl) throw new Error('Configure apenas um banco remoto de teste por execução.');
@@ -71,6 +73,9 @@ before(async () => {
     client.close();
   }
   await seedCatalog();
+  const adminRole = await db().role.findUniqueOrThrow({ where: { slug: 'ADMIN' } });
+  await db().admin.create({ data: { id: 'audit-test-admin', email: 'equipe@passira.local', passwordHash: await hashPassword('senha-apenas-testes-admin'), roleId: adminRole.id } });
+  await db().session.create({ data: { id: digest(adminTestToken), adminId: 'audit-test-admin', expiresAt: new Date(Date.now() + 86400000), authorizationVersion: 1 } });
   accountId = (await registerCustomer({ name: customer.name, phone: customer.phone, cpf: customer.cpf, email: 'cliente@teste.local', password: 'senha-cliente-123' })).id;
 });
 after(async () => {

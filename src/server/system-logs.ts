@@ -10,6 +10,7 @@ type LogContext = { requestId: string; route?: string; method?: string; actor?: 
 const context = new AsyncLocalStorage<LogContext>();
 const statuses = z.enum(['received', 'accepted', 'preparing', 'ready', 'out_for_delivery', 'completed', 'cancelled']);
 const detailFields = {
+  role: z.enum(['ADMIN', 'MANAGER', 'ATTENDANT', 'KITCHEN']), enabled: z.boolean(),
   previousStatus: statuses, status: statuses,
   totalCents: z.number().int().nonnegative(), cents: z.number().int().nonnegative(),
   itemCount: z.number().int().nonnegative(), variantCount: z.number().int().nonnegative(), rowCount: z.number().int().nonnegative(),
@@ -46,7 +47,7 @@ export function logRequestId() { return context.getStore()?.requestId; }
 export function setLogActor(actor: LogActor) { const active = context.getStore(); if (active) active.actor = { id: actor.id, email: actor.email }; }
 
 export function safeLogDetails(input: Record<string, unknown> = {}) {
-  const output: Record<string, string | number | string[]> = {};
+  const output: Record<string, string | number | boolean | string[]> = {};
   for (const [key, schema] of Object.entries(detailFields)) {
     const parsed = schema.safeParse(input[key]);
     if (parsed.success) output[key] = parsed.data;

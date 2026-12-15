@@ -8,12 +8,16 @@ import { dayBounds } from '@/lib/order-status';
 import { presentOrder } from './order-service';
 import { recordLog, type LogActor } from './system-logs';
 import { isContentImage } from '@/lib/storefront-content';
+import { requirePermission, hasPermission, assertCurrentPermission } from './authorization';
 
 const cents = z.number().int().min(0).max(10000000);
 const variantSchema = z.object({ id: z.string().max(100).optional(), sizeId: z.string().max(100).nullable(), name: z.string().trim().min(1).max(100), cents: cents.nullable(), deliveryCents: cents.nullable(), pickupCents: cents.nullable(), unitCostCents: cents.nullable(), enabled: z.boolean(), deliveryEnabled: z.boolean(), pickupEnabled: z.boolean() });
 export const productSchema = z.object({ name: z.string().trim().min(2).max(160), description: z.string().max(2000), categoryId: z.string().max(100), kind: z.enum(['food', 'pizza']), photoUrl: z.string().max(2000).refine(value => !value || isContentImage(value), 'Use uma imagem HTTPS ou um caminho de imagem local.'), enabled: z.boolean(), blocked: z.boolean(), optionGroupIds: z.array(z.string().max(100)).max(20), variants: z.array(variantSchema).min(1).max(20) });
 export async function saveProduct(input: unknown, id?: string, actor?: LogActor) {
+  const authorized = await requirePermission('catalog.manage');
+  actor = authorized;
   const data = productSchema.parse(input), catalog = await getCatalog();
+  if (!hasPermission(authorized, 'finance.view') && data.variants.some(variant => variant.unitCostCents !== null)) throw new HttpError(403, 'Seu perfil não permite alterar custos.');
   const category = catalog.categories.find(category => category.id === data.categoryId && category.enabled);
   if (!category) throw new HttpError(400, 'Selecione uma categoria ativa.');
   if (category.kind !== data.kind) throw new HttpError(400, 'O tipo do produto precisa corresponder à categoria selecionada.');
@@ -31,23 +35,27 @@ export async function saveProduct(input: unknown, id?: string, actor?: LogActor)
   const ids = data.variants.filter(variant => variant.id).map(variant => variant.id!);
   if (new Set(ids).size !== ids.length || ids.some(id => !previous?.variants.some(variant => variant.id === id))) throw new HttpError(400, 'Opções de preço inválidas.');
   await db().$transaction(async tx => {
+    await assertCurrentPermission(authorized, 'catalog.manage', tx);
     await tx.product.upsert({ where: { id: productId }, create: { id: productId, categoryId: product.categoryId, name: product.name, data: json(product) }, update: { categoryId: product.categoryId, name: product.name, data: json(product) } });
     await tx.variant.deleteMany({ where: { productId, id: { notIn: ids } } });
     for (const variant of data.variants) {
       const old = previous?.variants.find(candidate => candidate.id === variant.id)?.data as unknown as Price | undefined;
       const variantId = variant.id || `price-${randomUUID()}`;
       const price: Price = { id: variantId, productId, sizeId: variant.sizeId, name: variant.name, cents: variant.cents, deliveryCents: variant.deliveryCents, pickupCents: variant.pickupCents, enabled: variant.enabled, deliveryEnabled: variant.deliveryEnabled, pickupEnabled: variant.pickupEnabled, optionGroupIds: old?.optionGroupIds || [] };
-      await tx.variant.upsert({ where: { id: variantId }, create: { id: variantId, productId, data: json(price), unitCostCents: variant.unitCostCents }, update: { data: json(price), unitCostCents: variant.unitCostCents } });
+      await tx.variant.upsert({ where: { id: variantId }, create: { id: variantId, productId, data: json(price), unitCostCents: variant.unitCostCents }, update: { data: json(price), ...(hasPermission(authorized, 'finance.view') ? { unitCostCents: variant.unitCostCents } : {}) } });
     }
     await recordLog({ action: id ? 'products.updated' : 'products.created', actor, entityId: productId, details: { variantCount: data.variants.length, changedFields: Object.keys(data) } }, tx);
   });
   return { id: productId };
 }
 export async function adminCatalog() {
+  const actor = await requirePermission('catalog.view');
+  if (!hasPermission(actor, 'finance.view')) return { catalog: await getCatalog(), costs: {} as Record<string, number | null>, additionCosts: {} as Record<string, number | null> };
   const [catalog, variants, additions] = await Promise.all([getCatalog(), db().variant.findMany({ select: { id: true, unitCostCents: true } }), db().additionCost.findMany()]);
   return { catalog, costs: Object.fromEntries(variants.map(variant => [variant.id, variant.unitCostCents])), additionCosts: Object.fromEntries(additions.map(addition => [addition.id, addition.costCents])) };
 }
 export async function dashboard(day: string) {
+  await requirePermission('finance.view');
   let bounds; try { bounds = dayBounds(day); } catch { throw new HttpError(400, 'Escolha uma data válida.'); }
   const [orders, expenses, activeOrders] = await Promise.all([
     db().order.findMany({ where: { OR: [{ createdAt: { gte: bounds.start, lt: bounds.end } }, { completedAt: { gte: bounds.start, lt: bounds.end } }] }, include: { items: true, events: { orderBy: { createdAt: 'asc' } } }, orderBy: { id: 'desc' } }),

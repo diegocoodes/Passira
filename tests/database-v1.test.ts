@@ -1,4 +1,4 @@
-import test, { before, after } from 'node:test';
+import nodeTest, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '../src/generated/sqlite/client';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
 import { db } from '../src/server/db';
-import { hashPassword, verifyPassword, digest } from '../src/server/auth';
+import { hashPassword, verifyPassword, digest, withAdminSession } from '../src/server/auth';
 import { bootstrapOperationalData } from '../src/server/database-bootstrap';
 import { planDeliveryImport, importDeliveryRegions } from '../src/server/delivery-import';
 import { businessHourSchema, deliveryZoneSchema, localDateSchema, normalizeLocality } from '../src/lib/database-contracts';
@@ -27,6 +27,7 @@ const legacyCustomer = { name: 'Cliente sintético', phone: '(81) 99999-9999', c
 const legacyProduct = { id: 'legacy-product', categoryId: 'legacy-category', name: 'Produto preservado', kind: 'food', description: '', enabled: true, blocked: false, sourceId: 0, image: null, order: 1, schedule: [], pending: [], optionGroupIds: [] };
 const legacyPrice = { id: 'legacy-price', productId: legacyProduct.id, sizeId: null, name: 'Individual', cents: 5000, pickupCents: 5000, deliveryCents: 5000, enabled: true, pickupEnabled: true, deliveryEnabled: true, optionGroupIds: [] };
 const oldSession = digest('a'.repeat(64));
+const test = (name: string, run: () => void | Promise<void>) => nodeTest(name, () => withAdminSession('a'.repeat(64), run));
 let passwordHash: string;
 
 before(async () => {
