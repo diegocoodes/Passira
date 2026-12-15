@@ -1,9 +1,10 @@
+import { hoursOpen } from './business-hours';
 import { indexCatalog, initialCatalog } from '@/data/menu';
 import type { Catalog } from '@/data/types';
 import type { DeliveryRegion } from '@/data/delivery';
 import store from '@/data/store.json';
 import type { CartItem, Fulfillment, GroupSelection, ItemConfiguration, Schedule } from '@/data/types';
-import { normalize } from './format';
+import { brl, normalize } from './format';
 
 export type GroupRequirement = { key: string; scope: GroupSelection['scope']; ownerId: string; groupId: string; ownerName: string };
 export function currentLocal(date = new Date()) {
@@ -16,7 +17,8 @@ export function inSchedule(schedule: Schedule, date = new Date()): boolean {
   const { day, minute } = currentLocal(date);
   return schedule.some(d => d.day === day && d.shifts.some(s => minute >= s.start && minute < s.end));
 }
-export function storeOpen(date = new Date()) {
+export function storeOpen(date = new Date(), hours?: import('./business-hours').HoursConfig) {
+  if(hours?.enabled)return hoursOpen(hours,date);
   const { day, minute } = currentLocal(date);
   return store.operationTimes.some(d => d.weekday_code === day && d.opened && d.shifts.some(s => minute >= s.start_hour * 60 + s.start_minute && minute < s.end_hour * 60 + s.end_minute));
 }
@@ -119,9 +121,11 @@ function getDeliveryFee(method: Fulfillment, neighborhood: string, regions: Deli
 function cartTotals(items: CartItem[], method: Fulfillment, neighborhood: string, date = new Date()) {
   const rows = items.map(item => ({ item, ...calculateItem(item, method, date) }));
   const subtotal = rows.reduce((n, r) => n + (r.cents ?? 0) * r.item.quantity, 0);
-  const fee = getDeliveryFee(method, neighborhood);
+  let fee = getDeliveryFee(method, neighborhood);
+  let deliveryError:string|null=null,estimatedMinutes:number|null=null;
+  if(method==='delivery'&&catalog.deliveryZones){const matches=catalog.deliveryZones.filter(z=>normalize(z.neighborhood+', '+z.city+', '+z.state)===normalize(neighborhood)||normalize(z.neighborhood)===normalize(neighborhood));const zone=matches.length===1?matches[0]:null;estimatedMinutes=zone?.estimatedMinutes??null;deliveryError=!zone?'Escolha um bairro atendido com cidade e UF.':subtotal<(zone.minimumOrderCents??0)?'O pedido mínimo para este bairro é '+brl(zone.minimumOrderCents!)+'.':null;fee=!zone||zone.deliveryFeeCents===null||subtotal<(zone.minimumOrderCents??0)?null:zone.freeDeliveryThresholdCents!==null&&subtotal>=zone.freeDeliveryThresholdCents?0:zone.deliveryFeeCents;}
   const errors = rows.filter(r => r.error || !Number.isInteger(r.item.quantity) || r.item.quantity < 1 || r.item.quantity > 99);
-  return { rows, subtotal, fee, total: fee === null || errors.length ? null : subtotal + fee, hasErrors: errors.length > 0 };
+  return { rows, subtotal, fee, deliveryError,estimatedMinutes, total: fee === null || errors.length ? null : subtotal + fee, hasErrors: errors.length > 0 };
 }
 const minimumPrice = (id: string, method: Fulfillment) => {
   const values = productPrices(id).map(v => priceFor(v.id, method)).filter((v): v is number => v !== null);

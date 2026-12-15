@@ -1,3 +1,6 @@
+import { OrderCenter } from '@/components/admin/order-center';
+import { DeliveryPage } from '@/components/admin/delivery-page';
+import { HoursPage } from '@/components/admin/hours-page';
 import { notFound, redirect } from 'next/navigation';
 import { adminIdentity, currentAdmin } from '@/server/auth';
 import { hasPermission } from '@/server/authorization';
@@ -19,13 +22,14 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
   const user = adminIdentity(actor);
   switch (module) {
     case 'produtos': return <ProductsPage user={user} />;
-    case 'pedidos': return <OrdersPage user={user} />;
+    case 'pedidos': return <OrderCenter user={user} />;
     case 'historico': return <OrdersPage user={user} history />;
-    case 'cozinha': return <StaffHome user={user} />;
+    case 'cozinha': return <OrderCenter user={user} />;
     case 'despesas': return <ExpensesPage />;
     case 'registros': return <main><AdminLogs /></main>;
     case 'conteudo': return <CatalogModule module="content" />;
-    case 'entrega': return <CatalogModule module="delivery" />;
+    case 'entrega': return <DeliveryPage />;
+    case 'horarios': return <HoursPage />;
     case 'custos': return <><OverviewPage /><CatalogModule module="costs" /></>;
     default: notFound();
   }

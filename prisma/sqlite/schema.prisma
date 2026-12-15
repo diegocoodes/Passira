@@ -294,6 +294,8 @@ model DeliveryZone {
 
 model StoreSettings {
   id String @id @default("store")
+  deliveryZonesEnabled Boolean @default(false)
+  businessHoursEnabled Boolean @default(false)
   timezone String @default("America/Recife")
   estimatedPreparationMinutes Int?
   estimatedDeliveryMinutes Int?

@@ -1,0 +1,2 @@
+import { api,readJson } from '@/server/http';import { saveDeliveryZone } from '@/server/delivery-zones';
+export async function PATCH(request:Request,{params}:{params:Promise<{id:string}>}){return api(async()=>saveDeliveryZone(await readJson(request),(await params).id),request);}

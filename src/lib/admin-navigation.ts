@@ -2,6 +2,7 @@ import type { PermissionKey } from './permissions';
 export type AdminNavItem = { href: string; title: string; group: string; permission: PermissionKey; icon: 'overview' | 'orders' | 'history' | 'products' | 'users' | 'settings' | 'delivery' | 'expenses' | 'content' | 'logs' | 'kitchen' };
 // Only implemented modules belong here. Future modules are registered as they ship.
 export const adminNavigation: AdminNavItem[] = [
+  { href: '/admin/horarios/', title: 'Horários', group: 'CONFIGURAÇÕES', permission: 'hours.manage', icon: 'settings' },
   { href: '/admin/', title: 'Dashboard', group: 'VISÃO GERAL', permission: 'dashboard.view', icon: 'overview' },
   { href: '/admin/pedidos/', title: 'Central de pedidos', group: 'OPERAÇÃO', permission: 'orders.view', icon: 'orders' },
   { href: '/admin/cozinha/', title: 'Cozinha', group: 'OPERAÇÃO', permission: 'kitchen.view', icon: 'kitchen' },

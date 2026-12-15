@@ -1,6 +1,11 @@
 export const logCategories = { access: 'Acessos', orders: 'Pedidos', products: 'Produtos', expenses: 'Despesas', settings: 'Configurações', system: 'Sistema' } as const;
 export const logLevels = { info: 'Informação', warning: 'Atenção', error: 'Erro' } as const;
 export const logActions = {
+  'hours.saved': ['settings','Horários atualizados'],
+  'delivery.zone_saved': ['settings','Bairro salvo'],
+  'delivery.mode_changed': ['settings','Atendimento por bairros alterado'],
+  'delivery.csv_imported': ['settings','Bairros importados'],
+  'delivery.legacy_imported': ['settings','Regi?es anteriores importadas'],
   'access.login': ['access', 'Entrada no painel'],
   'access.login_failed': ['access', 'Tentativa de acesso recusada'],
   'access.logout': ['access', 'Saída do painel'],

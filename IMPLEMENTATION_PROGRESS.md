@@ -6,9 +6,9 @@
 - [x] Etapa 02: Banco de dados e migrations
 - [x] Etapa 03: Funcionários e permissões
 - [x] Etapa 04: Reestruturação administrativa
-- [ ] Etapa 05: Taxas de entrega
-- [ ] Etapa 06: Horários e separador
-- [ ] Etapa 07: Central de pedidos
+- [x] Etapa 05: Taxas de entrega
+- [ ] Etapa 06: Horários implementados; separador pendente de definição comercial
+- [x] Etapa 07: Central de pedidos
 - [ ] Etapa 08: Aceitação automática
 - [ ] Etapa 09: Pausa emergencial
 - [ ] Etapa 10: Pedidos manuais
@@ -26,7 +26,7 @@
 
 O usuário autorizou continuar pelas etapas 02 a 17 em sequência, começando pela 02. Essa orientação substitui as limitações de avançar entre etapas dos blocos anteriores. Permanecem proibidos deploy, migrations/seed em produção, apagamento de dados operacionais e homologação física sem equipamento real.
 
-Etapas 02 a 04 concluídas localmente; próxima etapa autorizada: **05, taxas de entrega**. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
+Etapas 02 a 05 e 07 implementadas localmente. Horários da etapa 06 implementados; o significado de separador continua pendente de definição comercial. O usuário solicitou avançar até a etapa 07 nesta retomada. Base inicial `5cfa9a5`. Antes de alterar a aplicação foram executados 58 testes de funções/integração e 38 testes Playwright, todos aprovados, com SQLite descartável. Nenhum banco operacional foi utilizado.
 
 ### Resultado da etapa 02
 
@@ -65,6 +65,14 @@ Validação: **91 testes de funções/integração aprovados** e **41 testes Pla
 Cinco resoluções: 375x812, 390x844, 768x1024, 1366x768 e 1920x1080, sem overflow nos cenários de módulos e funcionários. Screenshots em test-results/admin-shell-*.png e employees-*.png, inspecionados em mobile/desktop. Menu móvel validado com Escape e retorno de foco; conexão validada offline e após reconexão. A revisão auxiliar 21st de três componentes não apresentou achados, com uma linha longa não analisada pela ferramenta. Não equivale a auditoria WCAG completa.
 
 Documentação e inventário em docs/ADMIN-PANEL.md. Nenhuma dependência nova ou alteração no banco. A central incremental, novo dashboard por períodos, regiões DeliveryZone e demais módulos serão integrados nas próximas etapas autorizadas. Sem teste de hardware ou migração em produção.
+
+### Resultado da retomada até a etapa 07
+
+Taxas DeliveryZone integradas ao painel e checkout, com revisão, ativação explícita, CSV, mínimo e gratuidade pelo subtotal, prazo e bloqueio de bairros ambíguos. Horários semanais e exceções persistidos, com virada de dia, revisão e avaliação transacional na criação do pedido. Central e cozinha com lista/Kanban, filtros no servidor, paginação independente por coluna, tempo de entrada/etapa e histórico de ator/motivo. Permissões e projeções continuam aplicadas no servidor.
+
+Validação de serviços: 99 testes aprovados e typecheck/build aprovados. Migrações aplicadas somente em SQLite descartável; PostgreSQL/MySQL ainda sem execução local. Revisão auxiliar 21st das três novas telas sem achados. No navegador, 40 cenários anteriores passaram na rodada completa; o cenário de pedido foi adaptado ao novo cartão e passou na reexecução. O novo cenário operacional passou após correções de overflow no celular e de seletor de formulário. Capturas das três telas em 375, 390, 768, 1366 e 1920 px, inspecionadas em mobile/desktop. O indicador de atraso usa tempo local desde a resposta, evitando falso alerta por diferença entre relógios.
+
+Separador permanece pendência C01, perguntada ao usuário nesta sessão. Não foi presumida uma regra. Etapas 08 em diante não foram iniciadas. Novos modos de entrega e horários ficam desativados por padrão. Documentação em docs/DELIVERY-HOURS-ORDERS.md.
 
 O registro abaixo descreve a auditoria anterior e deve ser interpretado como histórico, não como limitação da autorização atual.
 

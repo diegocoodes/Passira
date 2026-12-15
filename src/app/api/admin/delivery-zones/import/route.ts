@@ -1,0 +1,1 @@
+import { api,readJson } from '@/server/http';import { importDeliveryZonesCsv } from '@/server/delivery-zones';export async function POST(request:Request){return api(async()=>importDeliveryZonesCsv(await readJson(request)),request);}

@@ -1,3 +1,4 @@
+import { readHours } from './business-hours';
 import { db } from './db';
 import { initialCatalog } from '@/data/menu';
 import type { Catalog, Product, Price } from '@/data/types';
@@ -27,9 +28,12 @@ export async function getCatalog(): Promise<Catalog> {
     db().variant.findMany({ where: { product: { deletedAt: null } } }), db().catalogSetting.findUnique({ where: { id: 'catalog' } }),
   ]);
   if (!settings) throw new Error('Banco não inicializado. Execute npm run db:setup.');
+  const [hours,operational,zones]=await Promise.all([readHours(),db().storeSettings.findUnique({where:{id:'store'}}),db().deliveryZone.findMany({where:{enabled:true,deliveryFeeCents:{not:null}},orderBy:{id:'asc'}})]);
   return { ...settings.data as unknown as Omit<Catalog, 'categories' | 'products' | 'prices'>,
+    businessHours:hours, deliveryZones:operational?.deliveryZonesEnabled?zones.map(({id,neighborhood,city,state,deliveryFeeCents,minimumOrderCents,freeDeliveryThresholdCents,estimatedMinutes})=>({id,neighborhood,city,state,deliveryFeeCents,minimumOrderCents,freeDeliveryThresholdCents,estimatedMinutes})):undefined,
     categories: categories.map(row => row.data as unknown as Catalog['categories'][number]),
     products: products.map(row => row.data as unknown as Product),
+    ...(operational?.deliveryZonesEnabled?{deliveryRegions:zones.map(z=>({id:z.id,name:z.neighborhood,neighborhoods:[z.neighborhood+', '+z.city+', '+z.state],feeCents:z.deliveryFeeCents}))}:{}),
     prices: variants.map(row => row.data as unknown as Price),
   };
 }

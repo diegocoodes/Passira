@@ -1,0 +1,1 @@
+import { api,readJson } from '@/server/http';import { adminHours,saveHours } from '@/server/business-hours';export async function GET(request:Request){return api(adminHours,request);}export async function PUT(request:Request){return api(async()=>saveHours(await readJson(request)),request);}

@@ -364,3 +364,13 @@ test('customer history paginates without duplicates and leaves legacy orders unc
   await assert.rejects(customerOrder(pagedAccount.id, legacy.id), (error: unknown) => error instanceof HttpError && error.status === 404);
   assert.equal((await trackedOrder(legacy.token)).number, legacy.id);
 });
+
+test('new operating hours block server creation while saved retries remain idempotent',async()=>{
+ const product=await saveProduct(inputProduct());productId=product.id;priceId=(await getCatalog()).prices.find(p=>p.productId===productId)!.id;
+ const input=payload();const previous=await createOrder(input,accountId,serviceTime);
+ const {saveHours,adminHours}=await import('../src/server/business-hours');
+ const initial=await adminHours();const saved=await saveHours({...initial,enabled:true,weekly:[{dayOfWeek:1,openingMinute:1,closingMinute:2,endsNextDay:false,enabled:true}],exceptions:[{date:serviceTime.toISOString().slice(0,10),closed:true,shifts:[]}]});
+ await assert.rejects(createOrder(payload(),accountId,serviceTime),/fora do horário/);
+ assert.equal((await createOrder(input,accountId,serviceTime)).number,previous.number);
+ assert.ok(previous.number);await saveHours({...saved,enabled:false});
+});

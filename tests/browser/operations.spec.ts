@@ -1,0 +1,15 @@
+import {test,expect} from './helpers/fixtures';
+const origin='http://127.0.0.1:3100';
+test('delivery and hours forms persist safely and central fits five screen sizes',async({page})=>{
+ expect((await page.request.post('/api/admin/login/',{headers:{origin},data:{email:'teste@passira.local',password:'senha-apenas-para-testes-123456'}})).ok()).toBe(true);
+ await page.goto('/admin/entrega/');await page.getByRole('button',{name:'Cadastrar bairro',exact:true}).click();
+ await page.getByLabel('Bairro',{exact:true}).fill('Bairro Operacional');await page.getByLabel('Cidade',{exact:true}).fill('Recife');await page.getByLabel('Taxa em reais',{exact:true}).fill('5.50');await page.getByLabel('Pedido mínimo em reais').fill('20');await page.getByLabel('Frete grátis a partir de reais').fill('100');await page.getByLabel('Prazo em minutos').fill('40');await page.getByLabel('Bairro disponível').check();await page.getByRole('button',{name:'Salvar bairro',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Bairro Operacional',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Ativar novos bairros',exact:true}).click();await expect(page.getByRole('button',{name:'Usar configuração anterior',exact:true})).toBeVisible();
+ const menu=await(await page.request.get('/api/menu/')).json();expect(menu.deliveryZones.some((z:{neighborhood:string})=>z.neighborhood==='Bairro Operacional')).toBe(true);
+ await page.getByRole('button',{name:'Usar configuração anterior',exact:true}).click();await expect(page.getByRole('button',{name:'Ativar novos bairros',exact:true})).toBeVisible();
+ await page.goto('/admin/horarios/');await expect(page.getByRole('heading',{name:'Horários de atendimento'})).toBeVisible();await page.getByRole('button',{name:'Adicionar turno',exact:true}).first().click();await page.getByRole('button',{name:'Adicionar data especial',exact:true}).click();await page.getByLabel('Data especial',{exact:true}).fill('2026-12-25');await page.getByRole('button',{name:'Salvar horários',exact:true}).click();await expect(page.getByText('Horários salvos.',{exact:true})).toBeVisible();
+ for(const route of ['entrega','horarios','pedidos']){await page.goto('/admin/'+route+'/');for(const width of [375,390,768,1366,1920]){await page.setViewportSize({width,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/operations-'+route+'-'+width+'.png',fullPage:true});}}
+ await page.getByRole('combobox',{name:'Visualização'}).selectOption('kanban');await expect(page.locator('.order-column')).toHaveCount(5);await expect(page.getByText('Pedidos sincronizados',{exact:false}).first()).toBeVisible();
+ await page.getByRole('combobox',{name:'Etapa'}).selectOption('received');await expect(page.locator('.order-column')).toHaveCount(1);await page.getByLabel('Número do pedido',{exact:true}).fill('999999');await expect(page.getByText('Nenhum pedido nesta fila',{exact:true})).toBeVisible();
+});

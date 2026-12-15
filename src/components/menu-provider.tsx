@@ -5,7 +5,7 @@ import { indexCatalog, initialCatalog } from '@/data/menu';
 import type { Catalog } from '@/data/types';
 import { createMenu } from '@/lib/menu';
 
-function prepare(catalog: Catalog, bestSellerIds: string[] = []) { return { ...indexCatalog(catalog), ...createMenu(catalog), bestSellerIds }; }
+function prepare(catalog: Catalog, bestSellerIds: string[] = []) { return { businessHours:catalog.businessHours, ...indexCatalog(catalog), ...createMenu(catalog), bestSellerIds }; }
 const MenuContext = createContext(prepare(initialCatalog));
 export function MenuProvider({ initial, children }: { initial: Catalog; children: React.ReactNode }) {
   const [catalog, setCatalog] = useState(initial);

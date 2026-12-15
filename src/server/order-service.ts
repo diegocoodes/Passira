@@ -1,3 +1,6 @@
+import { lockOperation } from './operation-lock';
+import { operationalTransaction } from './transaction';
+import { readHours } from './business-hours';
 import { randomBytes, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { db } from './db';
@@ -16,7 +19,7 @@ import type { PermissionKey } from '@/lib/permissions';
 
 const selection = z.object({ scope: z.enum(['size', 'product', 'flavor']), ownerId: z.string().max(100), groupId: z.string().max(100), quantities: z.record(z.string().max(100), z.number().int().min(0).max(99)) });
 export const itemSchema = z.object({ id: z.string().min(1).max(100), productId: z.string().max(100), priceId: z.string().max(100), flavorIds: z.array(z.string().max(100)).max(2), selections: z.array(selection).max(30), note: z.string().max(500), quantity: z.number().int().min(1).max(99) });
-const customerSchema = z.object({ name: z.string().trim().min(2).max(100), phone: z.string().max(20), cpf: z.string().max(14), cep: z.string().max(10), street: z.string().max(150), number: z.string().max(20), neighborhood: z.string().max(100), complement: z.string().max(150), note: z.string().max(1000), payment: z.enum(['pix', 'debit', 'credit']) });
+const customerSchema = z.object({ name: z.string().trim().min(2).max(100), phone: z.string().max(20), cpf: z.string().max(14), cep: z.string().max(10), street: z.string().max(150), number: z.string().max(20), neighborhood: z.string().max(300), complement: z.string().max(150), note: z.string().max(1000), payment: z.enum(['pix', 'debit', 'credit']) });
 export const orderSchema = z.object({ requestKey: z.uuid(), fulfillment: z.enum(['pickup', 'delivery']), customer: customerSchema, items: z.array(itemSchema).min(1).max(80), expectedTotalCents: z.number().int().min(0).max(100000000) });
 const includeOrder = { items: true, events: { orderBy: { createdAt: 'asc' as const } } };
 type StoredOrder = Prisma.OrderGetPayload<{ include: typeof includeOrder }>;
@@ -40,12 +43,11 @@ export async function createOrder(input: unknown, accountId: string, date = new 
   const reason = validateCustomer(payload.customer, payload.fulfillment === 'delivery');
   if (reason) throw new HttpError(400, reason);
   payload.customer.cpf = formatCpf(payload.customer.cpf);
-  if (!storeOpen(date)) throw new HttpError(400, 'A loja está fora do horário de atendimento.');
   if (new Set(payload.items.map(item => item.id)).size !== payload.items.length) throw new HttpError(400, 'Há itens duplicados no pedido.');
   const catalog = await getCatalog(), menu = createMenu(catalog), { productById } = indexCatalog(catalog);
   const totals = menu.cartTotals(payload.items, payload.fulfillment, payload.customer.neighborhood, date);
   if (totals.hasErrors) throw new HttpError(400, totals.rows.find(row => row.error)?.error || 'Revise os itens do pedido.');
-  if (totals.total === null || totals.fee === null) throw new HttpError(400, 'A taxa de entrega não está definida para este bairro.');
+  if (totals.total === null || totals.fee === null) throw new HttpError(400, totals.deliveryError || 'A taxa de entrega não está definida para este bairro.');
   if (payload.expectedTotalCents !== totals.total) throw new HttpError(409, 'Os valores do cardápio mudaram. Confira o total atualizado e confirme novamente.');
   const variants = await db().variant.findMany(), additions = await db().additionCost.findMany();
   const costByPrice = new Map(variants.map(variant => [variant.id, variant.unitCostCents]));
@@ -68,7 +70,14 @@ export async function createOrder(input: unknown, accountId: string, date = new 
   const data = { accountId, source: 'WEBSITE', paymentMethod: payload.customer.payment.toUpperCase(), paymentStatus: 'PENDING', token: randomBytes(24).toString('hex'), requestKey: payload.requestKey, requestHash: hash, fulfillment: payload.fulfillment, customer: json(payload.customer), subtotalCents: totals.subtotal, deliveryCents: totals.fee, totalCents: totals.total,
     items: { create: totals.rows.map(row => ({ productId: row.item.productId, title: productById[row.item.productId].name, quantity: row.item.quantity, configuration: json(row.item), details: json(menu.itemDetails(row.item)), unitCents: row.cents!, unitCostCents: costOf(row.item) })) }, events: { create: { status: 'received', actorType: 'CUSTOMER', eventType: 'CREATED', source: 'WEBSITE', orderVersion: 1 } } };
   try {
-    return await db().$transaction(async tx => {
+    return await operationalTransaction(async tx => {
+      await lockOperation(tx);
+      if(!storeOpen(date,await readHours(tx)))throw new HttpError(400,'A loja está fora do horário de atendimento.');
+      const settings=await tx.storeSettings.findUniqueOrThrow({where:{id:'store'}});
+      const zones=settings.deliveryZonesEnabled?await tx.deliveryZone.findMany({where:{enabled:true,deliveryFeeCents:{not:null}}}):undefined;
+      const legacy=await tx.catalogSetting.findUniqueOrThrow({where:{id:'catalog'}});
+      const refreshed=createMenu({...catalog,deliveryRegions:(legacy.data as unknown as {deliveryRegions:import('@/data/delivery').DeliveryRegion[]}).deliveryRegions,deliveryZones:zones}).cartTotals(payload.items,payload.fulfillment,payload.customer.neighborhood,date);
+      if(refreshed.total===null||refreshed.total!==payload.expectedTotalCents)throw new HttpError(409,'As regras de entrega mudaram. Confira o bairro e o total novamente.');
       const order = await tx.order.create({ data, include: includeOrder });
       await recordLog({ action: 'orders.created', entityId: String(order.id), details: { totalCents: order.totalCents, itemCount: payload.items.reduce((sum, item) => sum + item.quantity, 0), status: 'received' } }, tx);
       return presentOrder(order);
@@ -106,9 +115,10 @@ export async function trackedOrderByNumber(number: number): Promise<PublicOrderT
   if (!order) throw new HttpError(404, 'Pedido não encontrado. Confira o número e tente novamente.');
   return { id: `#${order.id}`, number: order.id, status: order.status as OrderStatus, fulfillment: order.fulfillment as Fulfillment, createdAt: order.createdAt.toISOString(), events: order.events.map(event => ({ status: event.status as OrderStatus, createdAt: event.createdAt.toISOString() })) };
 }
-export async function changeStatus(id: number, expected: OrderStatus, status: OrderStatus, actor?: LogActor, expectedVersion?: number) {
+export async function changeStatus(id: number, expected: OrderStatus, status: OrderStatus, actor?: LogActor, expectedVersion?: number, reason?: string) {
   const permission: PermissionKey = ({ received: 'orders.accept', accepted: 'orders.accept', preparing: 'orders.prepare', ready: 'orders.ready', out_for_delivery: 'orders.dispatch', completed: 'orders.complete', cancelled: 'orders.cancel' } as const)[status];
   const authorized = await requirePermission(permission);
+  if(reason!==undefined)reason=z.string().trim().min(3).max(300).parse(reason);
   actor = authorized;
   return db().$transaction(async tx => {
     await assertCurrentPermission(authorized, permission, tx);
@@ -120,7 +130,7 @@ export async function changeStatus(id: number, expected: OrderStatus, status: Or
     const timestamps = { ...(status === 'accepted' ? { acceptedAt: now } : {}), ...(status === 'preparing' ? { preparationStartedAt: now } : {}), ...(status === 'ready' ? { readyAt: now } : {}), ...(status === 'out_for_delivery' ? { dispatchedAt: now } : {}), ...(status === 'completed' ? { completedAt: now } : {}), ...(status === 'cancelled' ? { cancelledAt: now } : {}) };
     const result = await tx.order.updateMany({ where: { id, status: expected, version: order.version }, data: { status, version: { increment: 1 }, ...timestamps } });
     if (!result.count) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
-    await tx.orderEvent.create({ data: { orderId: id, status, previousStatus: expected, actorAdminId: authorized.id, actorType: 'ADMIN', eventType: 'STATUS_CHANGED', orderVersion: order.version + 1, source: 'ADMIN' } });
+    await tx.orderEvent.create({ data: { orderId: id, status, previousStatus: expected, actorAdminId: authorized.id, actorType: 'ADMIN', eventType: 'STATUS_CHANGED', orderVersion: order.version + 1, source: 'ADMIN', reason:reason||null } });
     await recordLog({ action: 'orders.status_changed', actor, entityId: String(id), details: { previousStatus: expected, status } }, tx);
     return { ok: true };
   });

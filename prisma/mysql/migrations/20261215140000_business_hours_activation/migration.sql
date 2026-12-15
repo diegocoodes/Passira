@@ -1,0 +1,1 @@
+ALTER TABLE `StoreSettings` ADD COLUMN `businessHoursEnabled` BOOLEAN NOT NULL DEFAULT false;

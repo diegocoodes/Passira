@@ -158,6 +158,32 @@ test('deactivation and explicit revocation end every session without deleting th
   assert.ok(await db().admin.findUnique({ where: { id: target.id } }));
 });
 
+// Operational changes use the same disposable database and real RBAC sessions.
+test('zones enforce revisions, safe activation and CSV import under permission checks',async()=>{
+ const {saveDeliveryZone,listDeliveryZones,configureDeliveryZones,importDeliveryZonesCsv}=await import('../src/server/delivery-zones');
+ await assert.rejects(withAdminSession(users.get('ATTENDANT')!.token,()=>listDeliveryZones()),denied(403));
+ const zone=await root(()=>saveDeliveryZone({neighborhood:'Teste São José',city:'Recife',state:'PE',deliveryFeeCents:500,enabled:true}));
+ const row=(await root(()=>listDeliveryZones({q:'teste sao jose'}))).entries[0];assert.equal(row.id,zone.id);
+ await root(()=>saveDeliveryZone({...row,deliveryFeeCents:600},row.id));
+ await assert.rejects(root(()=>saveDeliveryZone({...row,deliveryFeeCents:700},row.id)),denied(409));
+ await root(()=>configureDeliveryZones({enabled:true}));assert.equal((await db().storeSettings.findUniqueOrThrow({where:{id:'store'}})).deliveryZonesEnabled,true);
+ await root(()=>configureDeliveryZones({enabled:false}));
+ const result=await root(()=>importDeliveryZonesCsv({csv:'bairro;cidade;estado;taxa_reais;pedido_minimo_reais;frete_gratis_reais;prazo_minutos;disponivel\nCSV Recife;Recife;PE;5,00;;;30;sim',apply:false}));assert.equal(result.candidates,1);assert.equal(await db().deliveryZone.count({where:{neighborhood:'CSV Recife'}}),0);
+});
+test('hours save atomically with optimistic revision and deny kitchen configuration',async()=>{
+ const {saveHours,adminHours}=await import('../src/server/business-hours');
+ await assert.rejects(withAdminSession(users.get('KITCHEN')!.token,()=>adminHours()),denied(403));
+ const initial=await root(()=>adminHours());const value={...initial,enabled:true,weekly:[{dayOfWeek:1,openingMinute:600,closingMinute:1200,endsNextDay:false,enabled:true}],exceptions:[{date:'2026-12-25',closed:true,shifts:[]}]};
+ const saved=await root(()=>saveHours(value));assert.equal(saved.enabled,true);assert.equal(saved.exceptions[0].closed,true);await assert.rejects(root(()=>saveHours(value)),denied(409));await root(()=>saveHours({...saved,enabled:false}));
+});
+test('central filters intersect kitchen projection and history has actor attribution',async()=>{
+ const {orderHistory}=await import('../src/server/order-center');
+ const result=await root(()=>listStaffOrders({id:orderId,mode:'history'}));assert.equal(result.orders.length,1);
+ assert.equal((await root(()=>listStaffOrders({id:orderId,fulfillment:'pickup',mode:'history'}))).orders.length,0);
+ const kitchen=await withAdminSession(users.get('KITCHEN')!.token,()=>listStaffOrders({status:'received'}));assert.equal(kitchen.orders.length,0);
+ const history=await root(()=>orderHistory(orderId));assert.ok(history.events.length);assert.ok(history.events.every(e=>typeof e.actor==='string'));
+});
+
 test('concurrent administrator demotions preserve at least one active administrator', async () => {
   const second = await root(() => createEmployee({ name: 'Outro administrador', email: 'second-root@teste.local', roleSlug: 'ADMIN', enabled: true, password: 'senha-second-admin-123' }));
   const secondToken = await session(second.id);

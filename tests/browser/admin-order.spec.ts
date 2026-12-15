@@ -124,8 +124,7 @@ test('administrator manages products and the customer follows a real numbered or
   await page.getByRole('button', { name: 'Atualizar pedidos' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Novo pedido #1 recebido.' })).toBeVisible({ timeout: 20000 });
   expect(await page.evaluate(() => (window as unknown as { toneStarts: number }).toneStarts)).toBe(4);
-  const card = page.locator('.admin-order').filter({ hasText: 'Pedido #1' });
-  await card.locator('summary').click();
+  const card = page.locator('.staff-order-grid article').filter({ hasText: 'Pedido #1' });
   await page.evaluate(() => { window.print = () => { document.body.dataset.printRequested = 'true'; }; });
   await card.getByRole('button', { name: 'Imprimir comanda', exact: true }).click();
   await expect(page.locator('#passira-print-receipt pre')).toContainText('COMANDA DE ATENDIMENTO');

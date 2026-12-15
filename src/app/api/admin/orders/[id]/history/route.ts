@@ -1,0 +1,1 @@
+import { api } from '@/server/http';import { orderHistory } from '@/server/order-center';export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){return api(async()=>orderHistory(Number((await params).id)),request);}
