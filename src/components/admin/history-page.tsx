@@ -1,0 +1,50 @@
+'use client';
+import { useState } from 'react';
+import { todayInRecife, statusLabels } from '@/lib/order-status';
+import type { OrderStatus } from '@/data/types';
+import { can, type AdminIdentity } from '@/lib/admin';
+import { brl } from '@/lib/format';
+import { requestJson } from '@/lib/api-client';
+import { printTextLines } from '@/lib/print-order';
+import type { listOrderHistory, historyDetail } from '@/server/operational-reports';
+import { useAdminResource } from './use-admin-resource';
+import { Modal, PageHeader, Notification, LoadingState } from './ui';
+import { sourceNames } from './operational-dashboard';
+import { printStatusLabels } from '@/lib/print-status';
+import { integrationResultLabels } from '@/lib/cardapio-web-contracts';
+
+export function HistoryPage({ user }: { user: AdminIdentity }) {
+  const [from, setFrom] = useState(todayInRecife), [to, setTo] = useState(todayInRecife), [source, setSource] = useState(''), [status, setStatus] = useState(''), [fulfillment, setFulfillment] = useState(''), [number, setNumber] = useState('');
+  const [before, setBefore] = useState<number | null>(null), [previous, setPrevious] = useState<(number | null)[]>([]), [selected, setSelected] = useState<number | null>(null), [eventCursor, setEventCursor] = useState<string | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [extra,setExtra]=useState({name:'',phone:'',neighborhood:'',paymentStatus:'',paymentMethod:'',employeeId:'',integration:''});
+  const actors=useAdminResource<{entries:{id:string;name:string|null}[]}>('/api/admin/history/actors/');
+  const query = new URLSearchParams({ from, to, source, status, fulfillment, ...extra, ...(number ? { number } : {}) });
+  const resource = useAdminResource<Awaited<ReturnType<typeof listOrderHistory>>>('/api/admin/history/?' + query + (before ? '&before=' + before : ''));
+  const detail = useAdminResource<Awaited<ReturnType<typeof historyDetail>>>(selected ? `/api/admin/history/${selected}/` + (eventCursor ? '?cursor=' + eventCursor : '') : null);
+  const reset = () => { setBefore(null); setPrevious([]); };
+  const print = async () => { setBusy(true); setError(''); try { const result = await requestJson<{ lines: string[] }>(`/api/admin/orders/${selected}/print/`, { method: 'POST' }); printTextLines(result.lines); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
+  return <main><PageHeader title="Histórico de pedidos" description="Consulte o período de criação, as etapas, a origem e os responsáveis por cada pedido." /><Notification error>{error || resource.error}</Notification>
+    <section className="admin-surface"><div className="module-filters">
+      <label className="field"><span>Histórico desde</span><input type="date" value={from} onChange={e => { if (e.target.value) { setFrom(e.target.value); reset(); } }} /></label><label className="field"><span>Histórico até</span><input type="date" value={to} onChange={e => { if (e.target.value) { setTo(e.target.value); reset(); } }} /></label>
+      <label className="field"><span>Origem no histórico</span><select value={source} onChange={e => { setSource(e.target.value); reset(); }}><option value="">Todas</option>{Object.entries(sourceNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+      <label className="field"><span>Etapa no histórico</span><select value={status} onChange={e => { setStatus(e.target.value); reset(); }}><option value="">Todas</option>{Object.entries(statusLabels).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+      <label className="field"><span>Modalidade no histórico</span><select value={fulfillment} onChange={e => { setFulfillment(e.target.value); reset(); }}><option value="">Todas</option><option value="pickup">Retirada</option><option value="delivery">Entrega</option></select></label>
+      <label className="field"><span>Número no histórico</span><input type="number" min={1} value={number} onChange={e => { setNumber(e.target.value); reset(); }} /></label>
+      {(['name','phone','neighborhood'] as const).map(key=><label className="field" key={key}><span>{{name:'Nome do cliente no histórico',phone:'Telefone no histórico',neighborhood:'Bairro no histórico'}[key]}</span><input value={extra[key]} onChange={e=>{setExtra({...extra,[key]:e.target.value});reset();}}/></label>)}
+      <label className="field"><span>Pagamento no histórico</span><select value={extra.paymentStatus} onChange={e=>{setExtra({...extra,paymentStatus:e.target.value});reset();}}><option value="">Todos</option><option value="PENDING">Pendente</option><option value="PAID">Confirmado</option><option value="UNKNOWN">Não informado</option></select></label>
+      <label className="field"><span>Método no histórico</span><select value={extra.paymentMethod} onChange={e=>{setExtra({...extra,paymentMethod:e.target.value});reset();}}><option value="">Todos</option>{[['CASH','Dinheiro'],['PIX','Pix'],['CREDIT','Crédito'],['DEBIT','Débito']].map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label className="field"><span>Funcionário criador</span><select value={extra.employeeId} onChange={e=>{setExtra({...extra,employeeId:e.target.value});reset();}}><option value="">Todos</option>{actors.data?.entries.map(a=><option key={a.id} value={a.id}>{a.name||'Nome não registrado'}</option>)}</select></label>
+      <label className="field"><span>Integração no histórico</span><select value={extra.integration} onChange={e=>{setExtra({...extra,integration:e.target.value});reset();}}><option value="">Todas</option><option value="NOT_APPLICABLE">Não aplicável</option>{Object.entries(integrationResultLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+    </div><div className="staff-dialog-actions"><button className="button secondary" onClick={resource.refresh}>Atualizar histórico</button>{can(user, 'finance.view') && <a className="button secondary" href={'/api/admin/history/export/?' + query}>Exportar pedidos em CSV</a>}</div>
+      {resource.loading && <LoadingState />}{resource.data?.entries.map(order => <article className="zone-row" key={order.number}><div><h3>Pedido #{order.number}</h3><p>{order.name} · {statusLabels[order.status as OrderStatus]} · {sourceNames[order.source] || 'Outra origem'}</p><p>{order.paymentMethod||'Método não registrado'} · {order.paymentStatus==='PAID'?'Recebimento confirmado':order.paymentStatus==='PENDING'?'Pagamento pendente':'Situação histórica não informada'} · {integrationResultLabels[order.integration]||'Integração não aplicável'}</p><p>Responsável pela criação: {order.createdBy||'Não registrado'}</p><p>{new Date(order.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Recife' })} · {order.fulfillment === 'delivery' ? 'Entrega' : 'Retirada'} · {brl(order.totalCents)}</p></div><button className="button secondary" onClick={() => { setSelected(order.number); setEventCursor(null); setError(''); }}>Ver detalhes do pedido #{order.number}</button></article>)}
+      {resource.data && !resource.data.entries.length && <p>Nenhum pedido no histórico selecionado.</p>}<nav className="staff-pagination" aria-label="Paginação do histórico"><span>{resource.data?.total ?? 0} pedido(s) no período</span><div><button className="button secondary" disabled={!previous.length} onClick={() => { setBefore(previous.at(-1) ?? null); setPrevious(previous.slice(0, -1)); }}>Pedidos anteriores</button><button className="button secondary" disabled={!resource.data?.nextCursor} onClick={() => { setPrevious([...previous, before]); setBefore(resource.data!.nextCursor); }}>Próxima página de pedidos</button></div></nav>
+    </section>
+    {selected && <Modal title={`Detalhes do pedido #${selected}`} close={() => { setSelected(null); }}><Notification error>{error || detail.error}</Notification>{detail.loading && <LoadingState />}{detail.data && <>
+      <h3>{statusLabels[detail.data.order.status as OrderStatus]}</h3><p>{detail.data.order.customer?.name} · {detail.data.order.customer?.phone}</p>{detail.data.order.fulfillment === 'delivery' && <p>{detail.data.order.customer?.street}, {detail.data.order.customer?.number} · {detail.data.order.customer?.neighborhood} · {detail.data.order.customer?.complement}</p>}
+      <ul>{detail.data.order.items.map(item => <li key={item.id}><strong>{item.quantity}× {item.title}</strong>{item.details.map((line, i) => <p key={i}>{line}</p>)}</li>)}</ul><p><strong>{brl(detail.data.order.totalCents ?? 0)}</strong> · {detail.data.order.paymentStatus === 'PAID' ? 'Recebimento confirmado' : 'Recebimento não confirmado'}</p>{detail.data.order.customer?.note && <p>{detail.data.order.customer.note}</p>}
+      {can(user, 'orders.print') && <button className="button secondary" disabled={busy} onClick={() => void print()}>Imprimir comanda manual</button>}
+      <h3>Linha do tempo</h3><ol>{detail.data.events.map(event => <li key={event.id}><strong>{event.eventType === 'PAYMENT_CONFIRMED' ? 'Pagamento confirmado' : statusLabels[event.status as OrderStatus]}</strong><p>{new Date(event.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Recife' })} · {event.actor}</p>{event.reason && <p>{event.reason}</p>}</li>)}</ol><div className="staff-dialog-actions">{eventCursor && <button className="button secondary" onClick={() => setEventCursor(null)}>Eventos mais recentes</button>}{detail.data.nextCursor && <button className="button secondary" onClick={() => setEventCursor(detail.data!.nextCursor)}>Eventos mais antigos</button>}</div>
+      {detail.data.integrationEvents.length>0&&<><h3>Recebimentos externos confirmados</h3><ul>{detail.data.integrationEvents.map(event=><li key={event.id}>{event.label} · {new Date(event.createdAt).toLocaleString('pt-BR',{timeZone:'America/Recife'})}</li>)}</ul></>}<h3>Comandas da fila</h3>{detail.data.printJobs.map(job => <div className="zone-row" key={job.id}><p>{job.printer.name} · {printStatusLabels[job.status]}</p></div>)}
+    </>}</Modal>}
+  </main>;
+}

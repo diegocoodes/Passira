@@ -1,6 +1,6 @@
 # Cardápio Web: CW-01, CW-02 e CW-03
 
-O commit `13a84d9` preparou as URLs. Esta continuação implementa conexão OAuth real, persistência protegida, renovação, revogação e painel. Nenhum pedido é enviado. Não há sincronização de catálogo, integração 3LM, webhook ativo ou avanço para CW-04.
+O commit `13a84d9` preparou as URLs; `86f398d` implementou CW01 a CW03. A continuação de 29/12/2026 implementa CW04 a CW09 com flags desativadas por padrão, catálogo, outbox, envio, webhooks, status e monitoramento. Nenhum pedido real foi enviado e não houve deploy ou ativação remota.
 
 ## Estado das etapas
 
@@ -36,7 +36,7 @@ Sem configuração válida ou quando desativado, o aplicativo inicia normalmente
 | Redirect URI | `https://restaurantepassira.com.br/api/integrations/cardapio-web/oauth/callback` | `src/app/api/integrations/cardapio-web/oauth/callback/route.ts` | OAuth real quando habilitado; 503 sem configuração; sem redirecionamento de barra |
 | Instalação | `https://restaurantepassira.com.br/admin/integracoes/cardapio-web` | `src/app/admin/integracoes/cardapio-web/page.tsx` | Painel protegido; visitantes seguem ao login |
 | Login | `https://restaurantepassira.com.br/admin/entrar/` | `src/app/admin/entrar/page.tsx` | Login administrativo existente |
-| Webhook futuro | `https://restaurantepassira.com.br/api/webhooks/cardapio-web` | `src/lib/cardapio-web-paths.ts` e este documento | Reservado para CW-06; HTTP 404, sem confirmação fictícia |
+| Webhook de pedidos | `https://restaurantepassira.com.br/api/webhooks/cardapio-web` | `src/app/api/webhooks/cardapio-web/route.ts` | Implementado CW06; POST 503 desativado, 200 após persistência autenticada; GET 405 |
 
 `CARDAPIO_WEB_REDIRECT_URI` pode ficar vazia: a URI é derivada da origem canônica com o caminho acima, sem barra final. Se preenchida, deve corresponder exatamente ao protocolo, domínio, porta e caminho derivados; somente a barra final opcional pode variar conforme o cadastro. A transação persiste a URI e reutiliza o mesmo valor na autorização e na troca de token. O callback rejeita caminho com barra diferente da URI configurada.
 
@@ -84,4 +84,8 @@ Resultado local: `npm test` aprovou 159 testes, incluindo 23 de OAuth. Build, Ty
 
 A consulta remota de leitura confirmou TLS válido, `/` e login HTTP 200, instalação HTTP 307 para o login, callback HTTP 503 sem redirecionamento e webhook HTTP 404. Isso corresponde à versão publicada anterior, sem homologar o novo código. A homologação real exige deploy autorizado, configuração remota, migrations pelo procedimento operacional e credenciais CW válidas. PostgreSQL e MySQL reais permanecem pendentes de homologação; o banco executado localmente é SQLite.
 
-CW-04 continua fora do escopo. O webhook será implementado em CW-06, com autenticidade, idempotência e eventos reais conforme documentação vigente.
+CW04 a CW09 foram autorizadas posteriormente e implementadas. A consulta remota citada acima registra apenas a versão publicada anterior. O novo código foi validado localmente com fornecedor simulado, sem alterar hospedagem. Consulte [arquitetura](integrations/cardapio-web/ARCHITECTURE.md), [webhooks](integrations/cardapio-web/WEBHOOKS.md) e [homologação](integrations/cardapio-web/HOMOLOGATION.md).
+
+## Validação da continuação
+
+Login, callback e instalação preservam a origem canônica APP_PUBLIC_URL e caminhos cadastrados. trailingSlash/skipTrailingSlashRedirect e proxy preservam os caminhos CW sem barra; login permanece /admin/entrar/. HTTPS oficial segue configurado por ambiente, sem domínio fixo nos serviços. Testes locais usam loopback HTTP permitido para desenvolvimento. Não houve nova publicação ou teste comercial remoto. Resultados atuais em [QA_REPORT](qa/QA_REPORT.md).

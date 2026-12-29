@@ -1,3 +1,4 @@
+import { HistoryPage } from '@/components/admin/history-page';
 import { ManualOrderPage } from '@/components/admin/manual-order-page';
 import { AutomationPage } from '@/components/admin/automation-page';
 import { PausesPage } from '@/components/admin/pause-control';
@@ -29,7 +30,7 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
     case 'pausas':return <PausesPage/>;
     case 'produtos': return <ProductsPage user={user} />;
     case 'pedidos': return <OrderCenter user={user} />;
-    case 'historico': return <OrdersPage user={user} history />;
+    case 'historico': return <HistoryPage user={user}/>;
     case 'cozinha': return <OrderCenter user={user} />;
     case 'despesas': return <ExpensesPage />;
     case 'registros': return <main><AdminLogs /></main>;

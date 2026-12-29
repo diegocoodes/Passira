@@ -12,3 +12,22 @@
 .cw-history li { overflow-wrap: anywhere; }
 .cw-history time, .cw-history span { display: block; }
 .cw-panel summary { cursor: pointer; padding-block: 12px; font-weight: 700; }
+.cw-operations { display: grid; gap: 20px; min-width: 0; border-top: 1px solid var(--line); padding-top: 24px; }
+.cw-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.cw-tabs button { min-height: 44px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); padding: 8px 12px; font: inherit; cursor: pointer; color: var(--ink); }
+.cw-tabs button[aria-pressed="true"] { color: var(--red); border-color: var(--red); font-weight: 700; }
+.cw-mapping-head,.cw-mapping-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
+.cw-mapping-row { border-top: 1px solid var(--line); padding: 20px 0; align-items: start; }
+.cw-mapping-row img { object-fit: cover; border-radius: 4px; float: left; margin: 0 12px 8px 0; }
+.cw-mapping-row select { max-width: 100%; text-overflow: ellipsis; }
+.cw-job { padding: 20px 0; border-top: 1px solid var(--line); display: grid; gap: 12px; overflow-wrap: anywhere; }
+.cw-operations summary { min-height: 44px; padding-block: 12px; cursor: pointer; font-weight: 700; }
+.cw-check { display: flex; gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; }
+.cw-check input { margin-top: 5px; accent-color: var(--red); }
+.cw-operations fieldset { border: 1px solid var(--line); padding: 16px; }
+.cw-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 16px; }
+.cw-metrics>div { padding: 16px; border: 1px solid var(--line); }
+.cw-metrics strong { display: block; font: 700 34px var(--display); }
+.cw-empty { padding: 20px; background: var(--surface); border: 1px solid var(--line); }
+.cw-operations h3,.cw-operations h4 { font-family: var(--display); font-weight: 700; }
+@media(max-width:650px) { .cw-mapping-head { display: none; } .cw-mapping-row { grid-template-columns: minmax(0,1fr); gap: 12px; } .cw-actions .button { max-width: 100%; white-space: normal; } }

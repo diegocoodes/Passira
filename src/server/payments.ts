@@ -16,7 +16,7 @@ export async function confirmOrderPayment(id: number, input: unknown) {
     if (order.status === 'cancelled') throw new HttpError(409, 'Pedido cancelado não pode receber confirmação de pagamento.');
     if (order.paymentStatus === 'PAID') return { ok: true };
     if (order.version !== version || order.paymentStatus !== 'PENDING') throw new HttpError(409, 'O pedido mudou. Atualize antes de confirmar o recebimento.');
-    const updated = await tx.order.updateMany({ where: { id, version, paymentStatus: 'PENDING' }, data: { paymentStatus: 'PAID', version: { increment: 1 } } });
+    const updated = await tx.order.updateMany({ where: { id, version, paymentStatus: 'PENDING' }, data: { paymentStatus: 'PAID', paidAt: new Date(), version: { increment: 1 } } });
     if (!updated.count) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
     await tx.orderEvent.create({ data: { orderId: id, status: order.status, eventType: 'PAYMENT_CONFIRMED', actorType: 'ADMIN', actorAdminId: actor.id, source: 'ADMIN', orderVersion: version + 1, reason: 'Recebimento confirmado pela equipe.' } });
     await recordLog({ action: 'orders.payment_confirmed', actor, entityId: String(id), details: { totalCents: order.totalCents } }, tx);

@@ -14,7 +14,7 @@ export async function prepareOrderQuote(input: QuoteInput, date = new Date(), tx
   const totals = menu.cartTotals(input.items, input.fulfillment, input.customer.neighborhood, date);
   if (totals.hasErrors) throw new HttpError(400, totals.rows.find(row => row.error)?.error || 'Revise os itens do pedido.');
   if (totals.total === null || totals.fee === null) throw new HttpError(400, totals.deliveryError || 'A taxa de entrega não está definida para este bairro.');
-  const [variants, additions] = await Promise.all([tx.variant.findMany(), tx.additionCost.findMany()]);
+  const [variants, additions,settings] = await Promise.all([tx.variant.findMany(), tx.additionCost.findMany(),tx.storeSettings.findUnique({where:{id:'store'}})]);
   const costByPrice = new Map(variants.map(v => [v.id, v.unitCostCents])), costByAddition = new Map(additions.map(a => [a.id, a.costCents]));
   const costOf = (item: ItemConfiguration): number | null => {
     const price = catalog.prices.find(p => p.id === item.priceId)!;
@@ -33,6 +33,7 @@ export async function prepareOrderQuote(input: QuoteInput, date = new Date(), tx
   const zone = input.fulfillment === 'delivery' ? catalog.deliveryZones?.find(z => normalize(`${z.neighborhood}, ${z.city}, ${z.state}`) === normalize(input.customer.neighborhood) || normalize(z.neighborhood) === normalize(input.customer.neighborhood)) : null;
   return {
     subtotalCents: totals.subtotal, deliveryCents: totals.fee, totalCents: totals.total, deliveryZoneId: zone?.id ?? null,
-    items: totals.rows.map(row => ({ productId: row.item.productId, title: productById[row.item.productId].name, quantity: row.item.quantity, configuration: json(row.item), details: json(menu.itemDetails(row.item)), unitCents: row.cents!, unitCostCents: costOf(row.item) })),
+    estimatedMinutes:input.fulfillment==='delivery'?zone?.estimatedMinutes??null:settings?.estimatedPreparationMinutes??null,
+    items: totals.rows.map(row => ({ productId: row.item.productId, title: productById[row.item.productId].name, quantity: row.item.quantity, categoryId: productById[row.item.productId].categoryId, categoryName: catalog.categories.find(c=>c.id===productById[row.item.productId].categoryId)?.name||null, configuration: json(row.item), details: json(menu.itemDetails(row.item)), unitCents: row.cents!, unitCostCents: costOf(row.item) })),
   };
 }

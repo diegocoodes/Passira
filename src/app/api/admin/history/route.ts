@@ -1,0 +1,1 @@
+import { api } from '@/server/http';import { listOrderHistory } from '@/server/operational-reports';export async function GET(request:Request){return api(()=>listOrderHistory(Object.fromEntries(new URL(request.url).searchParams)),request);}

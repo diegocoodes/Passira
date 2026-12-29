@@ -1,4 +1,5 @@
 'use client';
+import {integrationResultLabels} from '@/lib/cardapio-web-contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { AdminIdentity } from '@/lib/admin';
@@ -9,8 +10,9 @@ import { PageHeader } from './ui';
 export function OrderCenter({ user }: {
     user: AdminIdentity;
 }) {
+    const [integration,setIntegration]=useState('');
     const [view, setView] = useState('list'), [status, setStatus] = useState(''), [fulfillment, setFulfillment] = useState(''), [source, setSource] = useState(''), [id, setId] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState('');
-    const filters = new URLSearchParams({ status, fulfillment, source, ...(id ? { id } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) });
+    const filters = new URLSearchParams({ integration,status, fulfillment, source, ...(id ? { id } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) });
     const statuses = user.permissionKeys.includes('orders.view') ? ['received', 'accepted', 'preparing', 'ready', 'out_for_delivery'] : ['accepted', 'preparing', 'ready'];
     return <main>
 <PageHeader title="Central de pedidos" description="Atualização automática a cada 15 segundos. Até 50 pedidos por página em cada coluna.">{user.permissionKeys.includes('orders.create')&&<Link className="button primary" href="/admin/novo-pedido/">Novo pedido manual</Link>}</PageHeader>
@@ -52,6 +54,7 @@ export function OrderCenter({ user }: {
 <span>Até</span>
 <input type="date" value={to} onChange={e => setTo(e.target.value)}/>
 </label>
+{user.permissionKeys.includes('orders.view')&&<label className="field"><span>Integração dos pedidos</span><select value={integration} onChange={e=>setIntegration(e.target.value)}><option value="">Todas</option><option value="NOT_APPLICABLE">Não aplicável</option>{Object.entries(integrationResultLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>}
 </div>
 </section>{view === 'list' ? <StaffHome key={filters.toString()} user={user} filters={filters.toString()}/> : <div className="order-board">{(status ? [status] : statuses).map(s => { const f = new URLSearchParams(filters); f.set('status', s); return <section className="order-column" key={s + filters.toString()}>
 <h3>{statusLabels[s as OrderStatus]}</h3>

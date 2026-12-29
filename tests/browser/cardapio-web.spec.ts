@@ -7,7 +7,7 @@ test('CW registration routes preserve exact paths and existing administrative lo
   const body = await callback.text();
   expect(body).not.toContain('private-code');
   expect(body).not.toContain('private-state');
-  expect((await page.request.get('/api/webhooks/cardapio-web', { maxRedirects: 0 })).status()).toBe(404);
+  expect((await page.request.get('/api/webhooks/cardapio-web', { maxRedirects: 0 })).status()).toBe(405);
   await page.goto('/admin/integracoes/cardapio-web');
   await expect(page).toHaveURL(/\/admin\/entrar\/$/);
   await expect(page.getByRole('button', { name: 'Entrar no painel' })).toBeVisible();

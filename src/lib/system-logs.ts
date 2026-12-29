@@ -1,6 +1,7 @@
 export const logCategories = { access: 'Acessos', orders: 'Pedidos', products: 'Produtos', expenses: 'Despesas', settings: 'Configurações', system: 'Sistema' } as const;
 export const logLevels = { info: 'Informação', warning: 'Atenção', error: 'Erro' } as const;
 export const logActions = {
+  'integration.changed': ['settings', 'Configuração operacional Cardápio Web alterada'],
   'integration.oauth_started': ['settings', 'Autorização Cardápio Web iniciada'],
   'integration.connected': ['settings', 'Cardápio Web conectado'],
   'integration.failed': ['settings', 'Falha na integração Cardápio Web'],

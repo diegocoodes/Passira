@@ -3,14 +3,27 @@ if (process.env.PASSIRA_TEST_CW_PROVIDER !== '1'
   || !/^file:\.\/test-results\/cw-browser-[a-f0-9-]+\.db$/.test(process.env.DATABASE_URL || '')
   || process.env.APP_PUBLIC_URL !== 'http://127.0.0.1:3100') throw new Error('CW fixture requires its isolated local test environment.');
 const originalFetch = globalThis.fetch;
+const orders = new Map();
+const item = {id:100,name:'Produto externo de teste',external_code:'fixture',price:50,status:'ACTIVE',kind:'regular_item',available_for:['delivery','service_desk'],allowed_times:[],option_groups:[],combo_steps:[]};
 globalThis.fetch = async (input, options = {}) => {
   const url = String(input);
   if (!url.includes('cardapioweb.com')) return originalFetch(input, options);
   if (!url.startsWith('https://integracao.sandbox.cardapioweb.com/')) throw new Error('Unexpected CW host in test.');
   if (url.endsWith('/token')) return Response.json({ access_token: 'test-browser-access', refresh_token: 'test-browser-refresh',
-    token_type: 'Bearer', expires_in: 1, scope: 'auth orders' });
+    token_type: 'Bearer', expires_in: 1, scope: 'auth orders catalog store' });
   if (url.endsWith('/context')) return Response.json({ user: { id: '10', name: 'Teste', email: 'fixture@example.test' },
-    company: { id: 'browser-store', name: 'Loja do teste de integração' }, application: { id: 'browser-test-app', name: 'Teste' }, scopes: ['auth', 'orders'] });
+    company: { id: '123', name: 'Loja do teste de integração' }, application: { id: 'browser-test-app', name: 'Teste' }, scopes: ['auth', 'orders','catalog','store'] });
   if (url.endsWith('/revoke')) return new Response(null, { status: 200 });
+  if(url.endsWith('/catalog'))return Response.json({categories:[{id:10,name:'Categoria de teste',status:'ACTIVE',allowed_times:[],items:[item]}]});
+  if(url.includes('/catalog/items?'))return Response.json({items:[item],meta:{page:1,per_page:100,total:1,total_pages:1}});
+  if(url.endsWith('/payment_methods'))return Response.json([{id:1,name:'Pix',kind:'pix',brands:[]}]);
+  if(url.endsWith('/orders')&&options.method==='POST'){
+    const body=JSON.parse(options.body),at=new Date().toISOString(),id=900+orders.size;
+    const row={id,status:'waiting_confirmation',order_type:body.order_type,order_timing:'immediate',sales_channel:'integration',created_at:at,updated_at:at,merchant_id:123,external_order_id:body.order_id,cancellation_reason:null};
+    orders.set(id,row);return Response.json(row,{status:201});
+  }
+  if(url.includes('/orders?'))return Response.json([...orders.values()].map(({id,updated_at})=>({id,updated_at})));
+  const match=/\/orders\/(\d+)(\/cancel)?$/.exec(url);
+  if(match){const row=orders.get(Number(match[1]));if(!row)return Response.json({}, {status:404});if(match[2]){row.status='canceled';return new Response(null,{status:204});}return Response.json(row);}
   throw new Error('Unexpected CW endpoint in test.');
 };

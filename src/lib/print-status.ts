@@ -1,0 +1,1 @@
+export const printStatusLabels:Record<string,string>={PENDING:'Aguardando',PROCESSING:'Reservado',DISPATCHED:'Enviado à impressora',CONFIRMED:'Confirmação registrada',FAILED:'Falha',UNKNOWN:'Resultado desconhecido',CANCELLED:'Cancelado'};

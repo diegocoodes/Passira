@@ -29,6 +29,17 @@ model IntegrationConnection {
   updatedAt DateTime @updatedAt
   token IntegrationToken?
   oauthStates IntegrationOAuthState[]
+  syncPaused Boolean @default(true)
+  syncActivatedAt DateTime?
+  syncChannels Json @default("[]")
+  statusSyncEnabled Boolean @default(false)
+  productMappings IntegrationProductMapping[]
+  optionMappings IntegrationOptionMapping[]
+  paymentMappings IntegrationPaymentMapping[]
+  catalogSnapshot IntegrationCatalogSnapshot?
+  orders IntegrationOrder[]
+  jobs IntegrationJob[]
+  webhookEvents IntegrationWebhookEvent[]
   @@unique([provider, environment, localStoreKey], map: "IntegrationConnection_store_key")
   @@unique([provider, environment, externalStoreId], map: "IntegrationConnection_external_key")
 }
@@ -96,6 +107,7 @@ model Variant {
   product       Product @relation(fields: [productId], references: [id])
   data          Json
   unitCostCents Int?
+  integrationMappings IntegrationProductMapping[]
   @@index([productId])
 }
 
@@ -200,6 +212,10 @@ model Order {
   cancellationReason String? @db.Text
   version           Int @default(1)
   printJobs         PrintJob[]
+  integrationOrders IntegrationOrder[]
+  paidAt DateTime?
+  estimatedMinutes Int?
+  @@index([paidAt, id])
   @@index([createdAt, status])
   @@index([accountId, id])
   @@index([status, createdAt, id])
@@ -222,8 +238,155 @@ model OrderItem {
   details       Json
   unitCents     Int
   unitCostCents Int?
+  categoryId String?
+  categoryName String?
   @@index([productId])
   @@index([orderId])
+}
+
+model IntegrationProductMapping {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  variantId String
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  externalItemId String
+  reviewedAt DateTime
+  reviewedByAdminId String
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([connectionId, variantId])
+  @@index([variantId])
+}
+
+model IntegrationOptionMapping {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  kind String
+  localKey String
+  externalItemId String
+  externalOptionId String
+  reviewedByAdminId String
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([connectionId, kind, localKey, externalItemId], map: "IntegrationOptionMapping_local_key")
+}
+
+model IntegrationPaymentMapping {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  localMethod String
+  externalMethodId Int
+  externalBrandId Int?
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([connectionId, localMethod])
+}
+
+model IntegrationCatalogSnapshot {
+  id String @id @default(cuid())
+  connectionId String @unique
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  catalog Json
+  paymentMethods Json
+  fetchedAt DateTime
+  expiresAt DateTime
+  revision Int @default(1)
+}
+
+model IntegrationOrder {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  orderId Int
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  merchantReference String
+  integratorOrderId String @unique
+  externalOrderId String?
+  externalStatus String?
+  externalUpdatedAt DateTime?
+  lastSyncedAt DateTime?
+  result String @default("PENDING")
+  lastErrorCode String?
+  deliveryContext Json?
+  requestHash String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobs IntegrationJob[]
+  @@unique([connectionId, orderId])
+  @@unique([connectionId, externalOrderId])
+  @@index([orderId])
+  @@index([connectionId, result, createdAt])
+}
+
+model IntegrationJob {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  integrationOrderId String
+  integrationOrder IntegrationOrder @relation(fields: [integrationOrderId], references: [id], onDelete: Restrict)
+  eventType String
+  status String @default("PENDING")
+  idempotencyKey String @unique
+  attemptCount Int @default(0)
+  maxAttempts Int @default(5)
+  availableAt DateTime @default(now())
+  claimedAt DateTime?
+  leaseExpiresAt DateTime?
+  claimedBy String?
+  requestStartedAt DateTime?
+  lastErrorCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  completedAt DateTime?
+  attempts IntegrationJobAttempt[]
+  @@index([connectionId, status, availableAt])
+  @@index([status, leaseExpiresAt])
+}
+
+model IntegrationJobAttempt {
+  id String @id @default(cuid())
+  jobId String
+  job IntegrationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  attempt Int
+  status String
+  httpStatus Int?
+  errorCode String?
+  durationMs Int?
+  startedAt DateTime @default(now())
+  requestStartedAt DateTime?
+  finishedAt DateTime?
+  @@unique([jobId, attempt])
+  @@index([finishedAt])
+}
+
+model IntegrationWebhookEvent {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  eventId String
+  eventType String
+  merchantId String
+  externalOrderId String
+  externalStatus String
+  occurredAt DateTime
+  receivedAt DateTime @default(now())
+  status String @default("PENDING")
+  availableAt DateTime @default(now())
+  claimedBy String?
+  leaseExpiresAt DateTime?
+  attemptCount Int @default(0)
+  lastErrorCode String?
+  processedAt DateTime?
+  @@unique([connectionId, eventId])
+  @@index([connectionId, status, availableAt])
+  @@index([externalOrderId, connectionId])
+  @@index([receivedAt])
 }
 
 model OrderEvent {

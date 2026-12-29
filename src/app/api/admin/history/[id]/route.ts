@@ -1,0 +1,1 @@
+import { api } from '@/server/http';import { historyDetail } from '@/server/operational-reports';export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){return api(async()=>historyDetail(Number((await params).id),new URL(request.url).searchParams.get('cursor')||undefined),request);}

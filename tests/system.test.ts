@@ -230,7 +230,7 @@ test('customer order history and details cannot expose or replay another account
 test('tracking by number returns status without customer information or the private tracking token', async () => {
   const order = await trackedOrderByNumber(1);
   assert.equal(order.id, '#1'); assert.equal(order.status, 'completed');
-  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'events', 'fulfillment', 'id', 'number', 'status']);
+  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'estimatedAt', 'events', 'fulfillment', 'id', 'number', 'status', 'updatedAt']);
   assert.ok(!JSON.stringify(order).includes(customer.cpf));
   await assert.rejects(trackedOrderByNumber(999999), (error: unknown) => error instanceof HttpError && error.status === 404);
   await assert.rejects(trackedOrderByNumber(0), (error: unknown) => error instanceof HttpError && error.status === 400);

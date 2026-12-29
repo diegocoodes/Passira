@@ -5,6 +5,7 @@ import { hasPermission } from '@/server/authorization';
 import { getCardapioWebRegistration } from '@/server/integrations/cardapio-web/config';
 import { readIntegrationStatus } from '@/server/integrations/cardapio-web/connection-service';
 import { CardapioWebPanel } from '@/components/admin/cardapio-web-panel';
+import { CardapioWebOperations } from '@/components/admin/cardapio-web-operations';
 import './registration.css';
 
 export const metadata = { title: 'Cardápio Web | Passira', robots: { index: false, follow: false } };
@@ -19,15 +20,16 @@ export default async function Page() {
     ['Redirect URI', registration.urls.callback],
     ['URL de instalação', registration.urls.installation],
     ['URL de login existente', registration.urls.login],
-    ['Webhook reservado para CW-06', registration.urls.webhook],
+    ['Webhook de pedidos', registration.urls.webhook],
   ];
   return <section className="admin-surface cw-registration" aria-labelledby="cw-title">
     <p className="eyebrow">INTEGRAÇÕES</p>
     <h2 id="cw-title"><Plug size={24} aria-hidden="true" />Cardápio Web</h2>
     <CardapioWebPanel initial={status} />
+    <CardapioWebOperations />
     {registration.error && <p className="form-error" role="alert">{registration.error}</p>}
     {rows && <><h3>URLs para o CW Devs</h3>
-      <p>Copie as URLs exatamente como exibidas, incluindo protocolo e barra final. O webhook será implementado na etapa CW-06.</p>
+      <p>Copie as URLs exatamente como exibidas, incluindo protocolo e barra final. O webhook permanece desativado até configuração segura no servidor.</p>
       <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><code>{value}</code></dd></div>)}</dl>
     </>}
   </section>;

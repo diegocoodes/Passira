@@ -3,15 +3,16 @@ import type { CardapioWebConfig } from './config';
 import { CardapioWebError } from './errors';
 import { identitySchema, refreshSchema, tokenSchema } from './schemas';
 
-type Endpoint = '/api/partner/oauth/token' | '/api/partner/oauth/revoke' | '/api/partner/v1/identity/context';
-export async function cardapioWebRequest(config: CardapioWebConfig, path: Endpoint, options: { form?: Record<string, string>; token?: string }) {
+type Endpoint = '/api/partner/oauth/token' | '/api/partner/oauth/revoke' | '/api/partner/v1/identity/context' | '/api/partner/v1/catalog' | `/api/partner/v1/catalog/items?${string}` | '/api/partner/v1/merchant/payment_methods' | '/api/partner/v1/orders' | `/api/partner/v1/orders/${string}` | `/api/partner/v1/orders?${string}`;
+export async function cardapioWebRequest(config: CardapioWebConfig, path: Endpoint, options: { form?: Record<string, string>; token?: string; json?: unknown; method?: 'GET'|'POST'; expectedStatus?:number }) {
+  if (!/^\/api\/partner\/(?:oauth\/(?:token|revoke)|v1\/(?:identity\/context|catalog(?:\/items)?|merchant\/payment_methods|orders(?:\/[A-Za-z0-9_.%-]+(?:\/cancel)?)?))(?:\?[^#]*)?$/.test(path)) throw new CardapioWebError('CARDAPIO_WEB_INVALID_PATH', 400, 'Endpoint externo não permitido.');
   const signal = AbortSignal.timeout(config.timeoutMs);
   try {
     const response = await fetch(`${config.apiOrigin}${path}`, {
-      method: options.form ? 'POST' : 'GET', redirect: 'error', cache: 'no-store', signal,
+      method: options.method || (options.form || options.json !== undefined ? 'POST' : 'GET'), redirect: 'error', cache: 'no-store', signal,
       headers: { Accept: 'application/json', ...(options.form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
-        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) },
-      body: options.form ? new URLSearchParams(options.form) : undefined,
+        ...(options.json !== undefined ? { 'Content-Type':'application/json' } : {}), ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) },
+      body: options.form ? new URLSearchParams(options.form) : options.json !== undefined ? JSON.stringify(options.json) : undefined,
     });
     if (!response.ok) {
       // Provider messages may contain credentials; only status is used.
@@ -24,9 +25,10 @@ export async function cardapioWebRequest(config: CardapioWebConfig, path: Endpoi
           : response.status === 403 ? 'O aplicativo não possui as permissões necessárias. Solicite o escopo auth no CW Devs.'
             : response.status === 429 ? 'O Cardápio Web limitou as solicitações. Aguarde antes de tentar novamente.'
               : 'O Cardápio Web não conseguiu atender à solicitação. Tente novamente mais tarde.',
-        response.status === 429 ? Number.isFinite(retryAfter) ? retryAfter : 60 : undefined);
+        response.status === 429 || response.status === 503 ? Number.isFinite(retryAfter) ? retryAfter : 60 : undefined);
     }
-    if (path.endsWith('/revoke')) { await response.body?.cancel(); return null; }
+    if(options.expectedStatus!==undefined&&response.status!==options.expectedStatus){await response.body?.cancel();throw new CardapioWebError(`CW_UNEXPECTED_HTTP_${response.status}`,502,'Resposta HTTP incompatível com o contrato externo.');}
+    if (path.endsWith('/revoke') || response.status === 204) { await response.body?.cancel(); return null; }
     // Bound the payload while streaming; do not buffer arbitrary remote bodies.
     const reader = response.body?.getReader();
     if (!reader) throw new Error();
@@ -36,7 +38,7 @@ export async function cardapioWebRequest(config: CardapioWebConfig, path: Endpoi
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > 100000) { await reader.cancel(); throw new Error(); }
+        if (size > (path === '/api/partner/v1/catalog' ? 10000000 : 1000000)) { await reader.cancel(); throw new Error(); }
         chunks.push(value);
       }
     } finally { reader.releaseLock(); }

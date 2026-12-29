@@ -22,7 +22,7 @@ export async function beginOAuth(reconnect = false) {
     await operationalTransaction(async tx => {
       await assertIntegrationActor(actor, tx);
       const changed = await tx.integrationConnection.updateMany({ where: { id: row.id, version: row.version, leaseOwner: owner },
-        data: { status: 'CONNECTING', enabled: false, version, lastErrorCode: null } });
+        data: { status: 'CONNECTING', enabled: false, syncPaused: true, version, lastErrorCode: null } });
       if (!changed.count) throw invalidState();
       await tx.integrationOAuthState.updateMany({ where: { connectionId: row.id, consumedAt: null }, data: { consumedAt: new Date(), encryptedCallback: null, encryptedCodeVerifier: '' } });
       // Expired secrets are removed; used hashes remain for replay detection.

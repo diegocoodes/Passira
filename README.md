@@ -119,3 +119,7 @@ Mais detalhes em [docs/OPERACAO.md](docs/OPERACAO.md).
 ## Aceitação automática e atendimento manual
 
 O painel inclui regras de aceite automático, pausa emergencial e pedidos manuais de WhatsApp, telefone e balcão, com CPF opcional e dinheiro/troco. Valores entram nos indicadores desde o registro, mantendo pagamentos pendentes separados de recebimentos confirmados. O pagamento online aparece indisponível até a integração futura do Mercado Pago; nenhuma compra antecipada é criada sem pagamento confirmado. Consulte [operação das etapas 08 a 10](docs/AUTOMATION-PAUSES-MANUAL-ORDERS.md).
+
+## Continuação Cardápio Web e operação V1
+
+[Arquitetura e banco](docs/integrations/cardapio-web/ARCHITECTURE.md), [fila e execução](docs/integrations/cardapio-web/QUEUE.md), [guia administrativo](docs/operations/ADMIN-GUIDE.md), [QA](docs/qa/QA_REPORT.md) e [homologação futura](docs/integrations/cardapio-web/HOMOLOGATION.md). Recursos externos começam desativados; esta entrega não autoriza publicação ou envio comercial.

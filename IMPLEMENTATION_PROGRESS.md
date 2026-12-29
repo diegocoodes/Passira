@@ -2,6 +2,32 @@
 
 ## Progresso de desenvolvimento
 
+### Execução complementar autorizada: CW-04 a CW-09 e V1-14 a V1-17
+
+Base confirmada `86f398d`. O documento anexado autoriza execução sequencial integral, sem pausas de aprovação entre etapas. Permanecem proibidos deploy, migrations operacionais, chamadas comerciais reais, alterações no CW Devs, mensagens, cobranças e ativação de integrações. Preservar alterações locais de impressão; reaproveitar dashboard e histórico locais após revisão, sem implementar transporte físico ou presumir comunicação 3LM.
+
+Checkpoint inicial: contratos oficiais e OpenAPI consultados; a descrição antiga de criação/pagamento ainda cita chaves legadas, mas os esquemas de segurança gerais documentam Bearer para apps CW. Catálogo completo sem paginação e itens com paginação documentada. Coordenadas são obrigatórias no contrato de entrega; dados ausentes deverão produzir revisão administrativa, nunca coordenadas inventadas. O endpoint de criação não documenta garantia de idempotência: resultado incerto nunca autoriza repetição automática.
+
+Sequência em andamento: banco e contratos; CW-04 mapeamentos; CW-08 outbox; CW-05 envio; CW-06 recebimento durável; CW-07 sincronização conservadora; CW-09 monitoramento; V1-14 e V1-15; QA, documentação e CI. Credenciais e homologação reais continuam pendentes. A versão anterior registrava 159 testes; a nova linha de base está sendo executada em bancos descartáveis.
+
+### Checkpoint da implementação complementar em 29/12/2026
+
+CW04: catálogo oficial, cache, sugestões, vínculos humanos de variantes/opções/pagamentos e filtros implementados. CW08: outbox transacional, lease, tentativas e recuperação conservadora implementados. CW05: transformação e envio real com validações financeiras/endereços e reconciliação implementados. CW06: webhook autenticado e durável, deduplicação e processamento assíncrono implementados. CW07: status externos separados, eventos de origem e proteção de terminais implementados. CW09: métricas, operações administrativas, filtros e revisão implementados. Todos aguardam credenciais e homologação real.
+
+Banco evoluído de 33 para 41 modelos. Migration 20261229160000_cardapio_web_delivery adicionada nos três conectores, SQLite sem reconstrução de tabelas. Campos históricos sem informação permanecem nulos. V114: dashboard por período e oito gráficos com agregações no banco; recebimentos por paidAt real, conclusões por completedAt e entradas por createdAt. V115: histórico paginado com filtros, atores, CSV protegido e rastreamento com polling serializado, backoff e parada terminal. Preservados login, orçamento, aceitação e alterações locais prévias de impressão.
+
+QA intermediário: 185 testes aprovados sem skips, incluindo 23 OAuth e 26 pipeline. Falha nativa de encerramento do adaptador SQLite resolvida reutilizando conexão Prisma nos testes de triggers. TypeScript aprovado. Build e novos cenários Playwright em validação; testes adicionais em andamento. CI preparado com serviços descartáveis PostgreSQL/MySQL, sem segredos de produção e sem deploy. Documentação técnica criada em docs/integrations/cardapio-web. Nenhuma chamada comercial real, migração operacional ou instalação de serviço realizada.
+
+### Checkpoint final CW04 a CW09 e V114 a V117
+
+Entrega: 93 arquivos da tarefa, oito novos modelos (41 totais), três variantes aditivas da migration 20261229160000_cardapio_web_delivery e oito novas rotas de histórico, métricas, operação CW, webhook e worker. Referência detalhada e tabela individual V101 a V117/CW01 a CW09 em [QA_REPORT](docs/qa/QA_REPORT.md). Os 20 documentos técnicos/operacionais/QA exigidos foram criados, com atualização adicional das URLs, README e progresso, com sete diagramas Mermaid, checklist de homologação e recuperação de falhas.
+
+Validação final: geração/validação dos três schemas, TypeScript e build aprovados; 190 testes aprovados no workspace (incluem 15 testes locais prévios de impressão), e 175 aprovados na cópia isolada somente com o conteúdo do commit. Os 31 cenários novos cobrem contratos, outbox, 20/50 aceitações simultâneas, dois workers, rollback, erros HTTP, pagamentos, opções, cancelamento, webhooks e relatórios. Playwright geral aprovou 44 jornadas; configuração CW isolada aprovou três, incluindo OAuth, jornada completa e recuperação de rede. Dois testes CW foram ignorados intencionalmente na configuração geral e passaram na configuração própria. Capturas em cinco resoluções e amostra visual revisadas. CI Linux preparado com Node24/npm ci, testes, build, navegador e serviços descartáveis PG/MySQL; execução remota ainda pendente.
+
+Limitação: encerramento nativo intermitente 0xC0000005 no libsql/Windows, inclusive após asserções aprovadas em algumas rodadas. Execução serial final passou, sem suprimir falha do runner. Causa nativa não resolvida; relato semelhante e evidências em KNOWN_ISSUES. PostgreSQL/MySQL reais não executados nesta máquina. Credenciais CW, homologação, composições complexas, coordenadas conferidas, scheduler e aprovação comercial/3LM/equipamento permanecem pendentes. Integração e canais seguem desativados por padrão; nenhuma chamada comercial, migration operacional, instalação de serviço ou deploy.
+
+Versionamento autorizado pelo AGENTS.md: commit da tarefa e push em origin/main após validação; alterações prévias de impressão preservadas fora do commit. Próximo trabalho depende da aprovação CW e checklist de homologação, sem ativação automática.
+
 ### Integração Cardápio Web: CW-01, CW-02 e CW-03
 
 URLs de instalação e callback criadas. Login administrativo existente preservado. `APP_PUBLIC_URL` centraliza a origem pública e `CARDAPIO_WEB_REDIRECT_URI` permite reproduzir exatamente a barra final cadastrada. A configuração rejeita divergências de protocolo, domínio, porta e caminho. O proxy preserva os caminhos CW sem alterar a política de barra final das demais rotas.
@@ -29,10 +55,10 @@ Validação: 159 testes da suíte local passaram, incluindo 23 de OAuth com HTTP
 - [ ] Etapa 11: Fila de impressão
 - [ ] Etapa 12: Agente de impressão local
 - [ ] Etapa 13: Personalização das comandas
-- [ ] Etapa 14: Dashboard operacional
-- [ ] Etapa 15: Histórico e rastreamento
-- [ ] Etapa 16: Testes e validações
-- [ ] Etapa 17: Documentação final
+- [x] Etapa 14: Dashboard operacional
+- [x] Etapa 15: Histórico e rastreamento
+- [x] Etapa 16: Testes locais e simulados; homologação externa pendente
+- [x] Etapa 17: Documentação técnica/operacional e CI preparado
 
 ## Estado desta sessão
 

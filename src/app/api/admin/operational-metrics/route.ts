@@ -1,0 +1,1 @@
+import { api } from '@/server/http';import { operationalMetrics } from '@/server/operational-reports';export async function GET(request:Request){return api(()=>operationalMetrics(Object.fromEntries(new URL(request.url).searchParams)),request);}

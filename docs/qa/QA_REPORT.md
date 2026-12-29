@@ -1,0 +1,100 @@
+# Relatório de implementação e QA
+
+Data: 29/12/2026. Base: 86f398d, continuação de CW01 a CW03 iniciada em 13a84d9. Foram implementadas CW04 a CW09 e V114 a V117 no repositório. Nenhum deploy, ativação remota, migração operacional, pedido comercial, mensagem ou cobrança foi realizado. Testes de integração usam fornecedor simulado e SQLite descartável.
+
+## Entrega e estrutura
+
+93 arquivos da tarefa, incluindo documentação, testes e workflow. Alterações locais anteriores de impressão permanecem no workspace e fora do commit. Dashboard e histórico anteriores foram revisados e reaproveitados. Impressão manual preservada. Uma cópia isolada do índice Git valida a entrega sem depender dos protótipos locais de impressão automática.
+
+Oito novos modelos, totalizando 41: IntegrationProductMapping, IntegrationOptionMapping, IntegrationPaymentMapping, IntegrationCatalogSnapshot, IntegrationOrder, IntegrationJob, IntegrationJobAttempt e IntegrationWebhookEvent. IntegrationProductMapping já referencia a variante, dispensando tabela redundante de variantes. Conexões/tokens/OAuth anteriores são reutilizados. Migração aditiva 20261229160000_cardapio_web_delivery nos três conectores. Inclui política por conexão e snapshots históricos de pagamento, estimativa e categoria, sem preencher dados desconhecidos.
+
+Novas rotas: GET/POST /api/admin/integrations/cardapio-web/workspace/; POST /api/webhooks/cardapio-web; POST /api/internal/integrations/cardapio-web/run/; GET /api/admin/operational-metrics/; GET /api/admin/history/; GET /api/admin/history/[id]/; GET /api/admin/history/actors/; GET /api/admin/history/export/. Login, instalação, callback e confirmação OAuth preservados.
+
+## Configuração
+
+| Variável | Default/uso |
+| --- | --- |
+| APP_PUBLIC_URL | https://restaurantepassira.com.br; pode ser sobrescrita no desenvolvimento local |
+| CARDAPIO_WEB_REDIRECT_URI | Opcional, mesmo caminho/origem, barra final exata |
+| CARDAPIO_WEB_ENABLED | false |
+| CARDAPIO_WEB_ENVIRONMENT | sandbox |
+| CARDAPIO_WEB_CLIENT_ID | Vazio, depende da aprovação CW |
+| CARDAPIO_WEB_ENCRYPTION_KEY | Vazia, chave AES de 32 bytes em Base64 no gerenciador de segredos |
+| CARDAPIO_WEB_HTTP_TIMEOUT_MS | 10000 |
+| CARDAPIO_WEB_OAUTH_STATE_TTL_SECONDS | 600 |
+| CARDAPIO_WEB_ORDER_SYNC_ENABLED | false |
+| CARDAPIO_WEB_CATALOG_SYNC_ENABLED | false |
+| CARDAPIO_WEB_WEBHOOK_ENABLED | false |
+| CARDAPIO_WEB_WEBHOOK_TOKEN | Vazio |
+| CARDAPIO_WEB_QUEUE_ENABLED | false |
+| CARDAPIO_WEB_QUEUE_MAX_ATTEMPTS | 5, limitado a dez |
+| CARDAPIO_WEB_QUEUE_BATCH_SIZE | 10, limitado a vinte |
+| CARDAPIO_WEB_WORKER_SECRET | Vazio, mínimo 32 caracteres para endpoint interno |
+
+Flags do servidor e política administrativa são controles cumulativos. Retomar só permite pedidos criados a partir de syncActivatedAt e em canais selecionados. Nenhum domínio está fixado nos serviços.
+
+## URLs do CW Devs
+
+| Campo | URL | Arquivo responsável | Implementação | Teste |
+| --- | --- | --- | --- | --- |
+| Redirect URI | https://restaurantepassira.com.br/api/integrations/cardapio-web/oauth/callback | src/app/api/integrations/cardapio-web/oauth/callback/route.ts | OAuth real, 503 quando desativado | PKCE, retorno Strict e correspondência canônica testados com fornecedor simulado |
+| Instalação | https://restaurantepassira.com.br/admin/integracoes/cardapio-web | src/app/admin/integracoes/cardapio-web/page.tsx | Painel restrito ao administrador | Login, permissões, ações e caminho sem redirecionamento de barra testados localmente |
+| Login | https://restaurantepassira.com.br/admin/entrar/ | src/app/admin/entrar/page.tsx | Login existente preservado | Regressão de login/sessão/origem aprovada |
+| Webhook | https://restaurantepassira.com.br/api/webhooks/cardapio-web | src/app/api/webhooks/cardapio-web/route.ts | POST efetivo, flags false; GET 405 | Token, persistência, duplicação, loja, ordem e falhas com dados sintéticos |
+
+trailingSlash=true e skipTrailingSlashRedirect=true preservados; proxy trata exceções CW e mantém barra final do login. O novo código não foi publicado: TLS/domínio público do novo fluxo ainda exigem validação após deploy autorizado. Desenvolvimento usa HTTP loopback registrado separadamente.
+
+## Validação
+
+Linha de base repetida no workspace: 159 testes. Inclui 15 testes locais anteriores de impressão, que não pertencem ao commit base; a suíte versionada na base contém 144. Entrega acrescenta 31 cenários de pipeline/reporting, mantendo 23 cenários OAuth. Suíte atual do workspace: 190 aprovações, zero falhas/skips na execução serial. Entrega isolada contém 175 testes aprovados, zero falhas/skips na rodada final, sem os 15 testes anteriores de impressão automática.
+
+Comandos: npm run db:generate; prisma validate nos três schemas; npm run typecheck -- --incremental false; npm run build; node --import tsx --test --test-concurrency=1 tests/*.test.ts. Prisma generate/validate e TypeScript aprovados no workspace. Build aprovado. A cópia isolada passou nos 175 testes e no build completo, incluindo TypeScript, antes do commit.
+
+Rodadas no Windows apresentaram encerramento nativo intermitente 0xC0000005 do adaptador SQLite após as asserções aprovadas, inclusive em uma execução serial da cópia isolada durante build concorrente. Testes de falha de persistência passaram a usar a conexão Prisma e o script npm test executa arquivos sequencialmente. A execução serial completa terminou normalmente. A causa nativa não foi corrigida nesta entrega. Há relato semelhante no [libsql-js 231](https://github.com/tursodatabase/libsql-js/issues/231), inclusive com banco em arquivo; o vínculo causal exato com esta máquina não foi demonstrado por dump nativo. Não foi suprimida falha, adicionado retry automático do runner ou convertido processo reprovado em sucesso.
+
+Playwright geral: 44 cenários aprovados; os dois cenários CW então existentes foram ignorados intencionalmente na configuração geral e executados separadamente. A configuração CW final passou em três cenários na cópia isolada, totalizando 47 jornadas distintas aprovadas entre as duas configurações. Jornada CW inclui conexão, refresh, reconexão, revogação, mapeamento humano, pagamento, aceite, fila, webhook, dashboard, histórico e parada do rastreamento terminal. O terceiro cenário validou recuperação após falha de rede e parada definitiva do polling após cancelamento. Capturas de integração, produtos, dashboard, histórico e rastreamento em 375x812, 390x844, 768x1024, 1366x768 e 1920x1080 ficam em test-results, ignoradas pelo Git. Amostra visual revisada sem overflow horizontal; seletor de produto adapta o texto ao espaço disponível. Revisão 21st não apontou achados em quatro componentes, mas omitiu seis linhas extensas; não substitui Playwright/revisão visual.
+
+Não executados: APIs reais CW, pedidos/cancelamentos comerciais, deploy, migrations operacionais, execução real PostgreSQL/MySQL, comunicação 3LM e impressão física. Não há ferramentas/serviços locais desses conectores disponíveis nesta máquina. CI prepara PostgreSQL 16 e MySQL 8.4 descartáveis, npm ci/Node24, generate, validate, typecheck, testes, build e navegador, sem segredos de produção e com contents:read. Resultado remoto do workflow permanece pendente até a execução no GitHub.
+
+## Estado individual das etapas
+
+| Etapa | Funcionalidade | Classificação e pendência |
+| --- | --- | --- |
+| V1-01 | Análise e diagnóstico | Implementada e validada localmente, documentação anterior preservada |
+| V1-02 | Banco e migrations | Implementada e validada localmente em SQLite; conectores hospedados com validação pendente |
+| V1-03 | Funcionários e permissões | Implementada e validada localmente, regressão de RBAC |
+| V1-04 | Painel administrativo | Implementada e validada localmente |
+| V1-05 | Taxas de entrega | Implementada e validada localmente; restaurante confirma valores e bairros |
+| V1-06 | Horários e separador | Horários implementados e validados localmente; separador não implementado, aguarda definição comercial |
+| V1-07 | Central de pedidos | Implementada e validada localmente, indicador de integração independente |
+| V1-08 | Aceitação automática | Implementada e validada localmente, outbox transacional incluída |
+| V1-09 | Pausa emergencial | Implementada e validada localmente |
+| V1-10 | Pedidos manuais | Implementada e validada localmente, canais preservados |
+| V1-11 | Fila de impressão automática | Aguardando fornecedor; protótipo local anterior fora desta entrega |
+| V1-12 | Agente físico | Fora do escopo, aguardando equipamento físico e fornecedor |
+| V1-13 | Vias automáticas | Aguardando fornecedor/equipamento; impressão manual preservada |
+| V1-14 | Dashboard por período | Implementada e validada localmente, oito gráficos e datas reais |
+| V1-15 | Histórico e rastreamento | Implementada e validada localmente, filtros, cursor, CSV e privacidade |
+| V1-16 | QA independente | Implementada e validada com fornecedor simulado; homologação/infraestrutura real pendente |
+| V1-17 | Documentação e CI | Implementada localmente; execução do CI remoto com validação pendente |
+| CW-01 | Arquitetura e banco | Implementada e validada localmente, conectores reais pendentes |
+| CW-02 | OAuth com PKCE | Implementada e validada com fornecedor simulado; aguardando credenciais |
+| CW-03 | Painel da conexão | Implementada e validada com fornecedor simulado; aguardando credenciais |
+| CW-04 | Catálogo e mapeamentos | Implementada e validada com fornecedor simulado; composições complexas em revisão |
+| CW-05 | Envio/consulta/cancelamento | Implementada e validada com fornecedor simulado; aguardando credenciais e homologação |
+| CW-06 | Webhooks | Implementada e validada com fornecedor simulado; aguardando token e homologação |
+| CW-07 | Sincronização de status | Implementada e validada com fornecedor simulado; política operacional a homologar |
+| CW-08 | Fila e recuperação | Implementada e validada com fornecedor simulado; scheduler da hospedagem pendente |
+| CW-09 | Monitoramento | Implementada e validada com fornecedor simulado; indicadores reais dependem da ativação aprovada |
+
+## Pendências e riscos operacionais
+
+Credenciais: client_id, chave AES, webhook_token e worker_secret no ambiente aprovado; escopos e identidade do proprietário. Restaurante: vínculos/preços, bandeiras, coordenadas, canais, horários, separador, responsáveis, backup e contingência. Fornecedor: aprovação do app, contrato de composições, limites e comportamento de pedidos/status/cancelamento. 3LM: definição comercial da ponte, equipamentos e evidência de impressão real; nenhuma integração fictícia criada.
+
+UNKNOWN após envio não é repetido automaticamente. A referência estável evita duplicação local, sem presumir idempotência externa. Catálogo vence em cinco minutos e exige atualização; isso pode colocar pedidos em revisão durante indisponibilidade. Composições não representáveis e endereços incompletos ficam locais. Pagamento recebido não é presumido pelo CW; cancelamento não estorna. Banco/worker/flags exigem validação na hospedagem antes da ativação.
+
+Checklist operacional em [HOMOLOGATION](../integrations/cardapio-web/HOMOLOGATION.md) e [DEPLOYMENT-CHECKLIST](../operations/DEPLOYMENT-CHECKLIST.md). Referências oficiais e divergência de autenticação legada em [PAYMENT-MAPPING](../integrations/cardapio-web/PAYMENT-MAPPING.md). Commit da tarefa: feat: complete CW delivery pipeline and operational reporting. A referência exata é apresentada ao concluir o envio e pode ser consultada no git log. Não inclui arquivos de ambiente ou impressão local anterior.
+
+## Evidências finais locais
+
+Workspace: test-results/cw-all-serial.log (190 aprovados); test-results/cw-build.log e cw-typecheck-final.log; cw-browser-regression.log (44 aprovados). Cópia isolada do índice em diretório irmão Passira-cw-review com UUID temporal: review-tests-final.log (175 aprovados), review-build.log (aprovado), review-browser.log (três aprovados), capturas cw-products/integration/dashboard/history/tracking em test-results. Esses arquivos são evidência local e não entram no versionamento. Rodadas anteriores com falha de seleção do índice/teste de navegador foram corrigidas antes da rodada final; instabilidade nativa intermitente permanece registrada em KNOWN_ISSUES.

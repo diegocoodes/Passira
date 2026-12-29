@@ -1,4 +1,5 @@
 'use client';
+import {integrationResultLabels} from '@/lib/cardapio-web-contracts';
 import { useEffect, useState } from 'react';
 import type { AdminIdentity, StaffOrder } from '@/lib/admin';
 import { can } from '@/lib/admin';

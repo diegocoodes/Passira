@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { OperationalDashboard } from './operational-dashboard';
 import { useState } from 'react';
 import { ShoppingBag, Check, Wallet, TrendingUp } from 'lucide-react';
 import { brl } from '@/lib/format';
@@ -18,6 +19,7 @@ export function OverviewPage() {
     <div className="admin-overview-grid"><section className="admin-surface"><h2>Os mais pedidos</h2>{data.topProducts.length ? <ol className="admin-ranking">{data.topProducts.map((product, index) => <li key={product.id}><div><b>{String(index + 1).padStart(2, '0')}</b><span>{product.name}</span><strong>{product.quantity}</strong></div><div className="admin-rank-track"><span style={{ width: `${product.quantity / data.topProducts[0].quantity * 100}%` }} /></div></li>)}</ol> : <EmptyState title="Ainda sem pedidos concluídos">Os produtos vendidos aparecem aqui.</EmptyState>}</section>
     <section className="admin-surface"><h2>Pedidos em andamento</h2><p className="module-big-number">{data.active}</p><p className="admin-help">Todos os pedidos ativos, incluindo os recebidos em dias anteriores.</p><Link className="button primary" href="/admin/pedidos/">Ver pedidos</Link></section></div>
     {data.finance && <section className="admin-surface"><h2>Entradas e custos</h2>{[['Vendas de produtos', data.finance.revenue], ['Custos conhecidos', data.finance.costs], ['Despesas cadastradas', data.finance.expenses], ['Taxas de entrega', data.finance.deliveryRevenue]].map(([label, value]) => <div className="admin-finance-row" key={label}><span>{label}</span><strong>{brl(Number(value))}</strong></div>)}<p className="admin-help">Estimativa calculada com pedidos concluídos. Não representa caixa ou pagamentos comprovados. Custos desconhecidos impedem o cálculo de lucro.</p><Link className="button secondary" href="/admin/despesas/">Lançar despesa</Link></section>}</>}
+    <OperationalDashboard/>
   </main>;
 }
 function Stat({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string; detail: string }) { return <article className="admin-stat"><div>{icon}<span>{label}</span></div><strong>{value}</strong><small>{detail}</small></article>; }

@@ -21,6 +21,7 @@ import './house-reviews.css';
 import './customer-account.css';
 import './staff.css';
 import './admin-shell.css';
+import './operational-reports.css';
 export const metadata: Metadata = {
   title: 'Passira San Martin | Pizzaria e Restaurante',
   description: 'O cardápio da Passira San Martin: pizzas, pratos para compartilhar, petiscos e bebidas. Monte seu pedido para retirada ou entrega.',

@@ -25,9 +25,9 @@ export function CardapioWebPanel({ initial }: { initial: CardapioWebStatus }) {
       try { await load(); } catch { /* Keep the last confirmed server status. */ }
     } finally { setBusy(false); }
   };
-  return <div className="cw-panel" aria-busy={busy}>
+  return <div className="cw-panel" id="cw-connection" aria-busy={busy}>
     <p className={data.status === 'CONNECTED' ? 'cw-connected' : undefined}><strong>{cardapioWebStatusLabels[data.status] || 'Estado indisponível'}</strong></p>
-    <p>Autorize com a conta de Proprietário do estabelecimento no Cardápio Web. Esta integração não envia pedidos nesta etapa.</p>
+    <p>Autorize com a conta de Proprietário do estabelecimento no Cardápio Web. Envios exigem liberação no servidor e na política administrativa.</p>
     {data.error && <p className="form-error" role="alert">{data.error}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -48,7 +48,7 @@ export function CardapioWebPanel({ initial }: { initial: CardapioWebStatus }) {
       <button className="button secondary" disabled={busy || !data.available || !data.canDisconnect} onClick={() => void run('disconnect')}><Unplug size={18} aria-hidden="true" />Desconectar</button>
     </div>
     {busy && <p role="status">Processando solicitação…</p>}
-    <details><summary>Histórico técnico da integração</summary>
+    <details id="cw-history"><summary>Histórico técnico da integração</summary>
       {data.history.length ? <ul className="cw-history">{data.history.map(entry => <li key={entry.id}><time dateTime={entry.createdAt}>{date(entry.createdAt)}</time><span>{entry.summary}</span>{entry.code && <code>{entry.code}</code>}</li>)}</ul> : <p>Nenhum evento registrado neste ambiente.</p>}
     </details>
   </div>;

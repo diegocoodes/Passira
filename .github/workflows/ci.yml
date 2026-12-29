@@ -1,0 +1,71 @@
+name: Quality
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARDAPIO_WEB_ENABLED: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: 'file:./test-results/ci-build.db'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx prisma validate --schema prisma/schema.prisma
+      - run: npx prisma validate --schema prisma/mysql/schema.prisma
+      - run: npx prisma validate --schema prisma/sqlite/schema.prisma
+      - run: npm run typecheck -- --incremental false
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config playwright.cardapio-web.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-evidence
+          path: test-results/playwright
+          retention-days: 7
+  connector-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable-ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-ci-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -pdisposable-ci-password"
+          --health-interval 10s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:system
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres:disposable-ci-password@127.0.0.1:5432/postgres
+          CARDAPIO_WEB_ENABLED: 'false'
+      - run: npm run test:system
+        env:
+          TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql
+          CARDAPIO_WEB_ENABLED: 'false'

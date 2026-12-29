@@ -1,4 +1,5 @@
 import { json } from './catalog';
+import { enqueueIntegrationOrder, cancelIntegrationOrder } from './integrations/cardapio-web/queue/outbox';
 import { admissionDecision, assertAcceptanceCapacity } from './admission';
 import { prepareOrderQuote } from './quote-order';
 import { insertCustomerAddress } from './operational-customers';
@@ -24,7 +25,7 @@ export { orderSchema,itemSchema };
 const includeOrder = { items: true, events: { orderBy: { createdAt: 'asc' as const } } };
 type StoredOrder = Prisma.OrderGetPayload<{ include: typeof includeOrder }>;
 export function presentOrder(order: StoredOrder): Order {
-  return { paymentStatus:order.paymentStatus,tenderedCents:order.tenderedCents,changeCents:order.changeCents,source:order.source, version: order.version, id: `#${order.id}`, number: order.id, token: order.token, status: order.status as OrderStatus, createdAt: order.createdAt.toISOString(), fulfillment: order.fulfillment as Fulfillment,
+  return { updatedAt:order.updatedAt.toISOString(), estimatedAt:order.estimatedMinutes?new Date(order.createdAt.getTime()+order.estimatedMinutes*60000).toISOString():null, paymentStatus:order.paymentStatus,tenderedCents:order.tenderedCents,changeCents:order.changeCents,source:order.source, version: order.version, id: `#${order.id}`, number: order.id, token: order.token, status: order.status as OrderStatus, createdAt: order.createdAt.toISOString(), fulfillment: order.fulfillment as Fulfillment,
     customer: order.customer as unknown as Customer, subtotalCents: order.subtotalCents, deliveryCents: order.deliveryCents, totalCents: order.totalCents,
     items: order.items.map(item => ({ configuration: item.configuration as unknown as CartItem, title: item.title, details: item.details as string[], unitCents: item.unitCents })),
     events: order.events.filter(event=>event.eventType!=='PAYMENT_CONFIRMED').map(event => ({ status: event.status as OrderStatus, createdAt: event.createdAt.toISOString() })),
@@ -100,6 +101,7 @@ async function persistOrder(payload: z.infer<typeof orderSchema> | ManualOrderIn
           ...(accept ? [{ status: 'accepted', previousStatus: 'received', actorType: 'SYSTEM', eventType: 'AUTO_ACCEPTED', source: 'SYSTEM', orderVersion: 2 }] : []),
         ] },
       }, include: includeOrder });
+      if (accept) await enqueueIntegrationOrder(tx, order.id);
       await recordLog({ action: 'orders.created', actor, entityId: String(order.id), details: { totalCents: order.totalCents, itemCount: payload.items.reduce((n, item) => n + item.quantity, 0), status: order.status as OrderStatus } }, tx);
       if (accept) await recordLog({ action: 'orders.auto_accepted', entityId: String(order.id), details: { status: 'accepted' } }, tx);
       return presentOrder(order);
@@ -131,9 +133,9 @@ export async function trackedOrder(token: string) {
 }
 export async function trackedOrderByNumber(number: number): Promise<PublicOrderTracking> {
   if (!Number.isSafeInteger(number) || number < 1 || number > 2147483647) throw new HttpError(400, 'Informe um número de pedido válido.');
-  const order = await db().order.findUnique({ where: { id: number }, select: { id: true, status: true, fulfillment: true, createdAt: true, events: { where:{eventType:{not:'PAYMENT_CONFIRMED'}}, select: { status: true, createdAt: true }, orderBy: { createdAt: 'asc' } } } });
+  const order = await db().order.findUnique({ where: { id: number }, select: { id: true, status: true, fulfillment: true, createdAt: true, updatedAt:true,estimatedMinutes:true,events: { where:{eventType:{not:'PAYMENT_CONFIRMED'}}, select: { status: true, createdAt: true }, orderBy: { createdAt: 'asc' } } } });
   if (!order) throw new HttpError(404, 'Pedido não encontrado. Confira o número e tente novamente.');
-  return { id: `#${order.id}`, number: order.id, status: order.status as OrderStatus, fulfillment: order.fulfillment as Fulfillment, createdAt: order.createdAt.toISOString(), events: order.events.map(event => ({ status: event.status as OrderStatus, createdAt: event.createdAt.toISOString() })) };
+  return { updatedAt:order.updatedAt.toISOString(),estimatedAt:order.estimatedMinutes?new Date(order.createdAt.getTime()+order.estimatedMinutes*60000).toISOString():null,id: `#${order.id}`, number: order.id, status: order.status as OrderStatus, fulfillment: order.fulfillment as Fulfillment, createdAt: order.createdAt.toISOString(), events: order.events.map(event => ({ status: event.status as OrderStatus, createdAt: event.createdAt.toISOString() })) };
 }
 export async function changeStatus(id: number, expected: OrderStatus, status: OrderStatus, actor?: LogActor, expectedVersion?: number, reason?: string) {
   const permission: PermissionKey = ({ received: 'orders.accept', accepted: 'orders.accept', preparing: 'orders.prepare', ready: 'orders.ready', out_for_delivery: 'orders.dispatch', completed: 'orders.complete', cancelled: 'orders.cancel' } as const)[status];
@@ -153,6 +155,8 @@ export async function changeStatus(id: number, expected: OrderStatus, status: Or
     const result = await tx.order.updateMany({ where: { id, status: expected, version: order.version }, data: { status, version: { increment: 1 }, ...timestamps } });
     if (!result.count) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
     await tx.orderEvent.create({ data: { orderId: id, status, previousStatus: expected, actorAdminId: authorized.id, actorType: 'ADMIN', eventType: 'STATUS_CHANGED', orderVersion: order.version + 1, source: 'ADMIN', reason:reason||null } });
+    if (status === 'accepted') await enqueueIntegrationOrder(tx, id);
+    if (status === 'cancelled') await cancelIntegrationOrder(tx, id);
     await recordLog({ action: 'orders.status_changed', actor, entityId: String(id), details: { previousStatus: expected, status } }, tx);
     return { ok: true };
   });
