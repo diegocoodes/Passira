@@ -2,6 +2,7 @@ import type { PermissionKey } from './permissions';
 export type AdminNavItem = { href: string; title: string; group: string; permission: PermissionKey; icon: 'overview' | 'orders' | 'history' | 'products' | 'users' | 'settings' | 'delivery' | 'expenses' | 'content' | 'logs' | 'kitchen' };
 // Only implemented modules belong here. Future modules are registered as they ship.
 export const adminNavigation: AdminNavItem[] = [
+  { href: '/admin/integracoes/cardapio-web', title: 'Integrações', group: 'CONFIGURAÇÕES', permission: 'settings.manage', icon: 'settings' },
   { href:'/admin/automacao/',title:'Regras de atendimento',group:'CONFIGURAÇÕES',permission:'automation.manage',icon:'settings'},
   { href:'/admin/pausas/',title:'Pausas',group:'OPERAÇÃO',permission:'store.pause',icon:'settings'},
   { href:'/admin/novo-pedido/',title:'Novo pedido',group:'OPERAÇÃO',permission:'orders.create',icon:'orders'},

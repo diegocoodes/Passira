@@ -2,8 +2,20 @@ import { randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requestProtocol } from './server/request-security';
 import { canSendMetaEvents } from './lib/meta-pixel';
+import { preservesCardapioWebPath } from './lib/cardapio-web-paths';
 
 export function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  // Keep the existing trailingSlash policy except for exact CW registration URLs.
+  if (!preservesCardapioWebPath(pathname) && !pathname.startsWith('/.well-known/')) {
+    const isFile = /\/[^/]+\.[^/]+\/?$/.test(pathname);
+    const canonical = isFile ? pathname.replace(/\/$/, '') : pathname.endsWith('/') ? pathname : `${pathname}/`;
+    if (canonical !== pathname) {
+      const destination = new URL(request.url);
+      destination.pathname = canonical;
+      return NextResponse.redirect(destination, 308);
+    }
+  }
   const nonce = randomBytes(18).toString('base64');
   const development = process.env.NODE_ENV === 'development';
   const pixel = canSendMetaEvents(request.nextUrl.pathname);

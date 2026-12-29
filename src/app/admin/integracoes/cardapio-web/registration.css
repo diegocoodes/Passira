@@ -1,0 +1,5 @@
+.cw-registration { display: grid; gap: 16px; }
+.cw-registration h2 { display: flex; align-items: center; gap: 10px; }
+.cw-registration dl { display: grid; gap: 20px; min-width: 0; }
+.cw-registration dt { font-weight: 700; margin-bottom: 6px; }
+.cw-registration dd { margin: 0; overflow-wrap: anywhere; }

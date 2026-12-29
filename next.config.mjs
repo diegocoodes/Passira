@@ -4,6 +4,7 @@
 const config = {
   serverExternalPackages: ['@libsql/client', 'mariadb'],
   trailingSlash: true,
+  skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
   poweredByHeader: false,
   devIndicators: false,

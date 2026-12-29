@@ -2,6 +2,14 @@
 
 ## Progresso de desenvolvimento
 
+### Cadastro CW Devs
+
+URLs de instalação e callback criadas. Login administrativo existente preservado. `APP_PUBLIC_URL` centraliza a origem pública e `CARDAPIO_WEB_REDIRECT_URI` permite reproduzir exatamente a barra final cadastrada. A configuração rejeita divergências de protocolo, domínio, porta e caminho. O proxy preserva os caminhos CW sem alterar a política de barra final das demais rotas.
+
+Página de integração restrita ao administrador com `settings.manage`, sem ações fictícias. O callback retorna HTTP 503 enquanto CW-02 não estiver implementado. Webhook `/api/webhooks/cardapio-web` reservado para CW-06 e permanece HTTP 404. OAuth completo, PKCE, persistência de tokens e pedidos externos continuam pendentes, independentemente da chegada das credenciais. Detalhes em [docs/CARDAPIO-WEB-URLS.md](docs/CARDAPIO-WEB-URLS.md).
+
+Validação: 11 testes de URLs e segurança passaram, TypeScript e build de produção passaram, 3 testes Playwright passaram com SQLite descartável, incluindo login real, sessões, CSP, callback, ausência de webhook, restrição da cozinha e responsividade. Nenhum deploy ou acesso ao banco operacional.
+
 - [x] Etapa 01: Análise e diagnóstico
 - [x] Etapa 02: Banco de dados e migrations
 - [x] Etapa 03: Funcionários e permissões
