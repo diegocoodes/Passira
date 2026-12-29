@@ -3,6 +3,8 @@ import { Plug } from 'lucide-react';
 import { currentAdmin } from '@/server/auth';
 import { hasPermission } from '@/server/authorization';
 import { getCardapioWebRegistration } from '@/server/integrations/cardapio-web/config';
+import { readIntegrationStatus } from '@/server/integrations/cardapio-web/connection-service';
+import { CardapioWebPanel } from '@/components/admin/cardapio-web-panel';
 import './registration.css';
 
 export const metadata = { title: 'Cardápio Web | Passira', robots: { index: false, follow: false } };
@@ -12,6 +14,7 @@ export default async function Page() {
   if (!admin) redirect('/admin/entrar/');
   if (admin.role.slug !== 'ADMIN' || !hasPermission(admin, 'settings.manage')) redirect('/admin/');
   const registration = getCardapioWebRegistration();
+  const status = await readIntegrationStatus();
   const rows = registration.urls && [
     ['Redirect URI', registration.urls.callback],
     ['URL de instalação', registration.urls.installation],
@@ -21,9 +24,7 @@ export default async function Page() {
   return <section className="admin-surface cw-registration" aria-labelledby="cw-title">
     <p className="eyebrow">INTEGRAÇÕES</p>
     <h2 id="cw-title"><Plug size={24} aria-hidden="true" />Cardápio Web</h2>
-    <p><strong>Não configurado</strong></p>
-    <p>O cadastro no CW Devs está em preparação. A conexão OAuth ainda não está disponível nesta etapa.</p>
-    <p>Finalize o cadastro do aplicativo e configure as credenciais no servidor. A integração permanece desativada e nenhum pedido é enviado.</p>
+    <CardapioWebPanel initial={status} />
     {registration.error && <p className="form-error" role="alert">{registration.error}</p>}
     {rows && <><h3>URLs para o CW Devs</h3>
       <p>Copie as URLs exatamente como exibidas, incluindo protocolo e barra final. O webhook será implementado na etapa CW-06.</p>

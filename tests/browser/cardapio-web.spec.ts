@@ -23,9 +23,10 @@ test('CW registration routes preserve exact paths and existing administrative lo
   if (process.env.APP_PUBLIC_URL) {
     await expect(page.locator('.cw-registration code')).toHaveCount(4);
     await expect(page.locator('.cw-registration code').first()).toHaveText(`${new URL(process.env.APP_PUBLIC_URL).origin}/api/integrations/cardapio-web/oauth/callback`);
-  } else {
-    await expect(page.getByRole('alert')).toContainText('APP_PUBLIC_URL');
   }
+  await expect(page.getByRole('button', { name: 'Conectar Cardápio Web', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Atualizar status', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Atualizar status', exact: true })).toBeEnabled();
   for (const width of [375, 768, 1366]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

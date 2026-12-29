@@ -2,13 +2,19 @@
 
 ## Progresso de desenvolvimento
 
-### Cadastro CW Devs
+### Integração Cardápio Web: CW-01, CW-02 e CW-03
 
 URLs de instalação e callback criadas. Login administrativo existente preservado. `APP_PUBLIC_URL` centraliza a origem pública e `CARDAPIO_WEB_REDIRECT_URI` permite reproduzir exatamente a barra final cadastrada. A configuração rejeita divergências de protocolo, domínio, porta e caminho. O proxy preserva os caminhos CW sem alterar a política de barra final das demais rotas.
 
-Página de integração restrita ao administrador com `settings.manage`, sem ações fictícias. O callback retorna HTTP 503 enquanto CW-02 não estiver implementado. Webhook `/api/webhooks/cardapio-web` reservado para CW-06 e permanece HTTP 404. OAuth completo, PKCE, persistência de tokens e pedidos externos continuam pendentes, independentemente da chegada das credenciais. Detalhes em [docs/CARDAPIO-WEB-URLS.md](docs/CARDAPIO-WEB-URLS.md).
+CW-01 implementada: modelos IntegrationConnection, IntegrationToken e IntegrationOAuthState; migrations aditivas para PostgreSQL, MySQL e SQLite; configuração Zod; cliente HTTP com timeout, limite de resposta e erros seguros; histórico reutilizando SystemLog. Tokens e verifier usam AES-256-GCM nativo, com contexto por ambiente, conexão e finalidade. Migrations executadas somente em SQLite descartável; PostgreSQL e MySQL reais aguardam homologação.
 
-Validação: 11 testes de URLs e segurança passaram, TypeScript e build de produção passaram, 3 testes Playwright passaram com SQLite descartável, incluindo login real, sessões, CSP, callback, ausência de webhook, restrição da cozinha e responsividade. Nenhum deploy ou acesso ao banco operacional.
+CW-02 implementada: state e PKCE S256, vínculo à sessão administrativa, expiração e consumo atômico, callback real, troca de token, identidade da loja e aplicativo, renovação automática sob demanda, rotação de refresh token, lease persistido, controle de concorrência e revogação. O retorno entre domínios utiliza confirmação na mesma origem, preservando SameSite=Strict e a proteção de origem do login existente. Sem configuração ou com a integração desativada, o callback retorna HTTP 503 controlado. Credenciais e homologação real CW continuam pendentes.
+
+CW-03 implementada: painel restrito ao administrador com `settings.manage`, ações funcionais de conectar, testar, atualizar, reconectar e desconectar, status, loja, ambiente, datas, escopos, erros e histórico. Botões dependentes da configuração ficam desabilitados com explicação. A recusa da autorização e as falhas externas não são tratadas como sucesso.
+
+Domínio oficial configurado via APP_PUBLIC_URL no modelo de ambiente e no .env.local ignorado pelo Git. A origem pública é https://restaurantepassira.com.br, sem fixação do domínio nos serviços. Desenvolvimento local continua possível. Integração desativada por padrão, sem credenciais preenchidas e sem ativação na hospedagem. Webhook reservado para CW-06, HTTP 404. Nenhum pedido externo, deploy, migration operacional ou avanço para CW-04.
+
+Validação: 159 testes da suíte local passaram, incluindo 23 de OAuth com HTTP simulado e SQLite descartável. TypeScript, build e validação dos três conectores passaram. A jornada de navegador com fornecedor simulado passou por conexão real na aplicação, retorno entre domínios com cookie Strict, renovação, teste, reconexão, revogação e três resoluções. Outros três testes de navegador aprovaram login, sessões, CSP, permissões e URLs sem credenciais CW. Consulta remota de leitura confirmou HTTPS válido e as rotas publicadas anteriores; o callback remoto ainda retorna 503 até publicação autorizada. Detalhes, variáveis e procedimento de chave em [docs/CARDAPIO-WEB-URLS.md](docs/CARDAPIO-WEB-URLS.md).
 
 - [x] Etapa 01: Análise e diagnóstico
 - [x] Etapa 02: Banco de dados e migrations

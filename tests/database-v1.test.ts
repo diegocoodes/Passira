@@ -56,7 +56,7 @@ test('expansion artifacts are additive and old schemas are derived from the cano
     for (const name of readdirSync(root).filter(value => value.startsWith('202612'))) assert.doesNotMatch(readFileSync(`${root}/${name}/migration.sql`, 'utf8'), /\b(?:DROP\s+(?:TABLE|COLUMN)|TRUNCATE|DELETE\s+FROM)\b/i);
   }
   const canonical = readFileSync('prisma/schema.prisma', 'utf8');
-  assert.equal([...canonical.matchAll(/^model /gm)].length, 30);
+  assert.equal([...canonical.matchAll(/^model /gm)].length, 33);
   for (const provider of ['mysql', 'sqlite']) {
     let expected = canonical.replace('provider = "postgresql"', `provider = "${provider}"`).replace('"../src/generated/prisma"', `"../../src/generated/${provider}"`);
     if (provider === 'sqlite') expected = expected.replace(/ @db\.Text\b/g, '');
@@ -69,9 +69,12 @@ test('all migrations create a new isolated database with safe defaults', async (
   const raw = createClient({ url: emptyUrl });
   for (const migration of migrations) await raw.executeMultiple(script(migration));
   const tables = await raw.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
-  assert.equal(tables.rows.length, 30);
+  assert.equal(tables.rows.length, 33);
   const client = new PrismaClient({ adapter: new PrismaLibSql({ url: emptyUrl }) });
   assert.equal(await client.admin.count(), 0);
+  assert.equal(await client.integrationConnection.count(), 0);
+  assert.equal(await client.integrationToken.count(), 0);
+  assert.equal(await client.integrationOAuthState.count(), 0);
   assert.equal(await client.role.count(), 4);
   assert.equal((await client.automationSettings.findUniqueOrThrow({ where: { id: 'store' } })).automaticAcceptanceEnabled, false);
   await client.$disconnect(); raw.close();

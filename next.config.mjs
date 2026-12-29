@@ -22,6 +22,11 @@ const config = {
           ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }]
           : []),
       ],
+    }, {
+      // An origin-only referrer keeps OAuth parameters private while allowing
+      // the browser's same-origin confirmation POST to retain its Origin.
+      source: '/api/integrations/cardapio-web/oauth/:path*',
+      headers: [{ key: 'Referrer-Policy', value: 'origin' }],
     }];
   },
 };

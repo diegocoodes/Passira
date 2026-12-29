@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cardapioWebPaths } from '@/lib/cardapio-web-paths';
+import { unavailable } from './errors';
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -27,8 +28,7 @@ export function getCardapioWebUrls(env: Environment = process.env) {
   };
 }
 
-// URL construction only. CW-02 must persist and validate the OAuth transaction
-// before exposing an action that uses this URL.
+// Called only after persisting a session bound OAuth transaction.
 export function buildCardapioWebAuthorizationUrl(
   transaction: { state: string; codeChallenge: string },
   env: Environment = process.env,
@@ -45,6 +45,31 @@ export function buildCardapioWebAuthorizationUrl(
     code_challenge: challenge, code_challenge_method: 'S256' }).toString();
   return url.toString();
 }
+
+const configSchema = z.object({
+  CARDAPIO_WEB_ENABLED: z.literal('true'),
+  CARDAPIO_WEB_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
+  CARDAPIO_WEB_CLIENT_ID: z.string().trim().min(1).max(191),
+  CARDAPIO_WEB_ENCRYPTION_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/).refine(value => Buffer.from(value, 'base64').length === 32),
+  CARDAPIO_WEB_HTTP_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(10000),
+  CARDAPIO_WEB_OAUTH_STATE_TTL_SECONDS: z.coerce.number().int().min(60).max(1800).default(600),
+});
+export function getCardapioWebConfig(env: Environment = process.env) {
+  try {
+    const parsed = configSchema.parse(env);
+    const urls = getCardapioWebUrls(env);
+    const publicOrigin = new URL(urls.callback);
+    if (env.NODE_ENV === 'production' && publicOrigin.protocol !== 'https:'
+      && !['localhost', '127.0.0.1', '[::1]'].includes(publicOrigin.hostname)) throw unavailable();
+    return { ...parsed, urls, environment: parsed.CARDAPIO_WEB_ENVIRONMENT,
+      clientId: parsed.CARDAPIO_WEB_CLIENT_ID, key: Buffer.from(parsed.CARDAPIO_WEB_ENCRYPTION_KEY, 'base64'),
+      timeoutMs: parsed.CARDAPIO_WEB_HTTP_TIMEOUT_MS, stateTtlSeconds: parsed.CARDAPIO_WEB_OAUTH_STATE_TTL_SECONDS,
+      apiOrigin: parsed.CARDAPIO_WEB_ENVIRONMENT === 'sandbox'
+        ? 'https://integracao.sandbox.cardapioweb.com' : 'https://integracao.cardapioweb.com',
+    };
+  } catch { throw unavailable(); }
+}
+export type CardapioWebConfig = ReturnType<typeof getCardapioWebConfig>;
 
 export function getCardapioWebRegistration(env: Environment = process.env) {
   try {

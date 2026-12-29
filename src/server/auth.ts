@@ -24,6 +24,10 @@ export async function adminFromToken(token?: string) {
 export type AuthAdmin = NonNullable<Awaited<ReturnType<typeof adminFromToken>>>;
 export const adminIdentity = (admin: AuthAdmin): AdminIdentity => ({ id: admin.id, name: admin.name || 'Administrador', email: admin.email, roleSlug: admin.role.slug as RoleSlug, roleName: admin.role.name, permissionKeys: admin.permissionKeys });
 export async function currentAdmin() { return adminFromToken(sessionContext.getStore() ?? (await cookies()).get(COOKIE)?.value); }
+export async function currentAdminSessionReference() {
+  const token = sessionContext.getStore() ?? (await cookies()).get(COOKIE)?.value;
+  return token && /^[a-f0-9]{64}$/.test(token) ? digest(token) : null;
+}
 export const getCurrentAdmin = currentAdmin;
 export async function requireAdmin() {
   const admin = await currentAdmin();

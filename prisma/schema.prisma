@@ -3,6 +3,70 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
+model IntegrationConnection {
+  id String @id @default(cuid())
+  provider String @default("CARDAPIO_WEB")
+  environment String
+  localStoreKey String @default("store")
+  clientId String
+  externalApplicationId String?
+  externalStoreId String?
+  externalStoreName String?
+  status String @default("DISCONNECTED")
+  scopes Json
+  enabled Boolean @default(false)
+  connectedByAdminId String?
+  connectedAt DateTime?
+  disconnectedAt DateTime?
+  lastCheckedAt DateTime?
+  lastSuccessfulConnectionAt DateTime?
+  lastErrorCode String?
+  version Int @default(1)
+  leaseOwner String?
+  leaseUntil DateTime?
+  nextRetryAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  token IntegrationToken?
+  oauthStates IntegrationOAuthState[]
+  @@unique([provider, environment, localStoreKey], map: "IntegrationConnection_store_key")
+  @@unique([provider, environment, externalStoreId], map: "IntegrationConnection_external_key")
+}
+
+model IntegrationToken {
+  id String @id @default(cuid())
+  connectionId String @unique
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  encryptedAccessToken String @db.Text
+  encryptedRefreshToken String @db.Text
+  expiresAt DateTime
+  refreshedAt DateTime?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model IntegrationOAuthState {
+  id String @id @default(cuid())
+  connectionId String
+  connection IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  connectionVersion Int
+  stateHash String @unique
+  encryptedCodeVerifier String @db.Text
+  adminId String
+  sessionReference String
+  environment String
+  clientId String
+  redirectUri String
+  expiresAt DateTime
+  consumedAt DateTime?
+  receiptHash String? @unique
+  encryptedCallback String? @db.Text
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+  @@index([connectionId, consumedAt])
+}
+
 datasource db {
   provider = "postgresql"
 }

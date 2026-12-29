@@ -63,9 +63,9 @@ test('proxy preserves CW URLs and queries while keeping existing trailing slash 
 });
 
 test('callback reports real unavailability without reflecting authorization data', async () => {
-  const response = await GET();
+  const response = await GET(new Request(`${callback}?code=private&state=private`));
   assert.equal(response.status, 503);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('location'), null);
-  assert.equal((await response.json()).code, 'CARDAPIO_WEB_OAUTH_UNAVAILABLE');
+  assert.equal((await response.json()).code, 'CARDAPIO_WEB_NOT_CONFIGURED');
 });
