@@ -26,7 +26,7 @@ Validação final: geração/validação dos três schemas, TypeScript e build a
 
 Limitação: encerramento nativo intermitente 0xC0000005 no libsql/Windows, inclusive após asserções aprovadas em algumas rodadas. Execução serial final passou, sem suprimir falha do runner. Causa nativa não resolvida; relato semelhante e evidências em KNOWN_ISSUES. PostgreSQL/MySQL reais não executados nesta máquina. Credenciais CW, homologação, composições complexas, coordenadas conferidas, scheduler e aprovação comercial/3LM/equipamento permanecem pendentes. Integração e canais seguem desativados por padrão; nenhuma chamada comercial, migration operacional, instalação de serviço ou deploy.
 
-Versionamento autorizado pelo AGENTS.md: commit da tarefa e push em origin/main após validação; alterações prévias de impressão preservadas fora do commit. Próximo trabalho depende da aprovação CW e checklist de homologação, sem ativação automática.
+Versionamento concluído conforme AGENTS.md: commit e9fddd6 (feat: complete CW delivery pipeline and operational reporting), enviado para origin/main; SHA remoto conferido igual ao local. Alterações prévias de impressão preservadas fora do commit. Este checkpoint documental é versionado em seguida. Próximo trabalho depende da aprovação CW e checklist de homologação, sem ativação automática.
 
 ### Integração Cardápio Web: CW-01, CW-02 e CW-03
 

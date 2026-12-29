@@ -93,7 +93,7 @@ Credenciais: client_id, chave AES, webhook_token e worker_secret no ambiente apr
 
 UNKNOWN após envio não é repetido automaticamente. A referência estável evita duplicação local, sem presumir idempotência externa. Catálogo vence em cinco minutos e exige atualização; isso pode colocar pedidos em revisão durante indisponibilidade. Composições não representáveis e endereços incompletos ficam locais. Pagamento recebido não é presumido pelo CW; cancelamento não estorna. Banco/worker/flags exigem validação na hospedagem antes da ativação.
 
-Checklist operacional em [HOMOLOGATION](../integrations/cardapio-web/HOMOLOGATION.md) e [DEPLOYMENT-CHECKLIST](../operations/DEPLOYMENT-CHECKLIST.md). Referências oficiais e divergência de autenticação legada em [PAYMENT-MAPPING](../integrations/cardapio-web/PAYMENT-MAPPING.md). Commit da tarefa: feat: complete CW delivery pipeline and operational reporting. A referência exata é apresentada ao concluir o envio e pode ser consultada no git log. Não inclui arquivos de ambiente ou impressão local anterior.
+Checklist operacional em [HOMOLOGATION](../integrations/cardapio-web/HOMOLOGATION.md) e [DEPLOYMENT-CHECKLIST](../operations/DEPLOYMENT-CHECKLIST.md). Referências oficiais e divergência de autenticação legada em [PAYMENT-MAPPING](../integrations/cardapio-web/PAYMENT-MAPPING.md). Commit de implementação e documentação: e9fddd6, feat: complete CW delivery pipeline and operational reporting, enviado para origin/main e conferido por git ls-remote. Um commit documental subsequente registra este checkpoint. Não inclui arquivos de ambiente ou impressão local anterior.
 
 ## Evidências finais locais
 
