@@ -54,14 +54,14 @@ Rodadas no Windows apresentaram encerramento nativo intermitente 0xC0000005 do a
 
 Playwright geral: 44 cenários aprovados; os dois cenários CW então existentes foram ignorados intencionalmente na configuração geral e executados separadamente. A configuração CW final passou em três cenários na cópia isolada, totalizando 47 jornadas distintas aprovadas entre as duas configurações. Jornada CW inclui conexão, refresh, reconexão, revogação, mapeamento humano, pagamento, aceite, fila, webhook, dashboard, histórico e parada do rastreamento terminal. O terceiro cenário validou recuperação após falha de rede e parada definitiva do polling após cancelamento. Capturas de integração, produtos, dashboard, histórico e rastreamento em 375x812, 390x844, 768x1024, 1366x768 e 1920x1080 ficam em test-results, ignoradas pelo Git. Amostra visual revisada sem overflow horizontal; seletor de produto adapta o texto ao espaço disponível. Revisão 21st não apontou achados em quatro componentes, mas omitiu seis linhas extensas; não substitui Playwright/revisão visual.
 
-Não executados: APIs reais CW, pedidos/cancelamentos comerciais, deploy, migrations operacionais, execução real PostgreSQL/MySQL, comunicação 3LM e impressão física. Não há ferramentas/serviços locais desses conectores disponíveis nesta máquina. CI prepara PostgreSQL 16 e MySQL 8.4 descartáveis, npm ci/Node24, generate, validate, typecheck, testes, build e navegador, sem segredos de produção e com contents:read. Resultado remoto do workflow permanece pendente até a execução no GitHub.
+Não executados: APIs reais CW, pedidos/cancelamentos comerciais, deploy, migrations operacionais, comunicação 3LM e impressão física. Não há serviços locais PostgreSQL/MySQL nesta máquina, mas o [CI Linux](https://github.com/diegocoodes/Passira/actions/runs/52630356822) executou as migrations e 24 testes de sistema em cada conector descartável, PostgreSQL 16 e MySQL 8.4, com sucesso. A aplicação também passou em npm ci/Node24, generate, três validates, typecheck, 175 testes, build e três cenários de navegador. Homologação integral do pipeline CW nessas versões de hospedagem ainda precisa de ambiente/credenciais aprovados.
 
 ## Estado individual das etapas
 
 | Etapa | Funcionalidade | Classificação e pendência |
 | --- | --- | --- |
 | V1-01 | Análise e diagnóstico | Implementada e validada localmente, documentação anterior preservada |
-| V1-02 | Banco e migrations | Implementada e validada localmente em SQLite; conectores hospedados com validação pendente |
+| V1-02 | Banco e migrations | Implementada e validada em SQLite; migrations e 24 testes de sistema por conector aprovados no CI PG16/MySQL8.4; hospedagem final pendente |
 | V1-03 | Funcionários e permissões | Implementada e validada localmente, regressão de RBAC |
 | V1-04 | Painel administrativo | Implementada e validada localmente |
 | V1-05 | Taxas de entrega | Implementada e validada localmente; restaurante confirma valores e bairros |
@@ -76,8 +76,8 @@ Não executados: APIs reais CW, pedidos/cancelamentos comerciais, deploy, migrat
 | V1-14 | Dashboard por período | Implementada e validada localmente, oito gráficos e datas reais |
 | V1-15 | Histórico e rastreamento | Implementada e validada localmente, filtros, cursor, CSV e privacidade |
 | V1-16 | QA independente | Implementada e validada com fornecedor simulado; homologação/infraestrutura real pendente |
-| V1-17 | Documentação e CI | Implementada localmente; execução do CI remoto com validação pendente |
-| CW-01 | Arquitetura e banco | Implementada e validada localmente, conectores reais pendentes |
+| V1-17 | Documentação e CI | Implementada e validada localmente e no CI Linux |
+| CW-01 | Arquitetura e banco | Implementada e validada localmente; migrations PG16/MySQL8.4 aprovadas no CI; pipeline real pendente |
 | CW-02 | OAuth com PKCE | Implementada e validada com fornecedor simulado; aguardando credenciais |
 | CW-03 | Painel da conexão | Implementada e validada com fornecedor simulado; aguardando credenciais |
 | CW-04 | Catálogo e mapeamentos | Implementada e validada com fornecedor simulado; composições complexas em revisão |
@@ -99,4 +99,4 @@ Checklist operacional em [HOMOLOGATION](../integrations/cardapio-web/HOMOLOGATIO
 
 Workspace: test-results/cw-all-serial.log (190 aprovados); test-results/cw-build.log e cw-typecheck-final.log; cw-browser-regression.log (44 aprovados). Cópia isolada do índice em diretório irmão Passira-cw-review com UUID temporal: review-tests-final.log (175 aprovados), review-build.log (aprovado), review-browser.log (três aprovados), capturas cw-products/integration/dashboard/history/tracking em test-results. Esses arquivos são evidência local e não entram no versionamento. Rodadas anteriores com falha de seleção do índice/teste de navegador foram corrigidas antes da rodada final; instabilidade nativa intermitente permanece registrada em KNOWN_ISSUES.
 
-Checkpoint CI: PostgreSQL 16 descartável executou todas as migrations e aprovou os 24 testes de sistema no GitHub. MySQL 8.4 inicialmente bloqueou na autenticação caching_sha2_password antes das migrations. CI agora copia a chave pública conhecida do contêiner via Docker e a fornece pelo parâmetro cachingRsaPublicKey da URL. Não habilita recuperação arbitrária de chave nem muda TLS existente. Teste de configuração e TypeScript aprovados; nova rodada remota pendente.
+Checkpoint CI: PostgreSQL 16 descartável executou todas as migrations e aprovou os 24 testes de sistema no GitHub. MySQL 8.4 inicialmente bloqueou na autenticação caching_sha2_password antes das migrations. CI agora copia a chave pública conhecida do contêiner via Docker e a fornece pelo parâmetro cachingRsaPublicKey da URL. Não habilita recuperação arbitrária de chave nem muda TLS existente. Teste de configuração e TypeScript aprovados; rodada remota 52630356822 concluída com sucesso, incluindo migrations e 24 testes em cada conector. Commits enviados: e9fddd6 (implementação), ea85b29 (checkpoint), 53c4a18 (chave conhecida no CI); este último checkpoint altera apenas documentação.
