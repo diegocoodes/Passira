@@ -4,7 +4,7 @@ Data: 29/12/2026. Base: 86f398d, continuação de CW01 a CW03 iniciada em 13a84d
 
 ## Entrega e estrutura
 
-93 arquivos da tarefa, incluindo documentação, testes e workflow. Alterações locais anteriores de impressão permanecem no workspace e fora do commit. Dashboard e histórico anteriores foram revisados e reaproveitados. Impressão manual preservada. Uma cópia isolada do índice Git valida a entrega sem depender dos protótipos locais de impressão automática.
+95 arquivos da tarefa, incluindo documentação, testes e workflow. Alterações locais anteriores de impressão permanecem no workspace e fora do commit. Dashboard e histórico anteriores foram revisados e reaproveitados. Impressão manual preservada. Uma cópia isolada do índice Git valida a entrega sem depender dos protótipos locais de impressão automática.
 
 Oito novos modelos, totalizando 41: IntegrationProductMapping, IntegrationOptionMapping, IntegrationPaymentMapping, IntegrationCatalogSnapshot, IntegrationOrder, IntegrationJob, IntegrationJobAttempt e IntegrationWebhookEvent. IntegrationProductMapping já referencia a variante, dispensando tabela redundante de variantes. Conexões/tokens/OAuth anteriores são reutilizados. Migração aditiva 20261229160000_cardapio_web_delivery nos três conectores. Inclui política por conexão e snapshots históricos de pagamento, estimativa e categoria, sem preencher dados desconhecidos.
 
@@ -98,3 +98,5 @@ Checklist operacional em [HOMOLOGATION](../integrations/cardapio-web/HOMOLOGATIO
 ## Evidências finais locais
 
 Workspace: test-results/cw-all-serial.log (190 aprovados); test-results/cw-build.log e cw-typecheck-final.log; cw-browser-regression.log (44 aprovados). Cópia isolada do índice em diretório irmão Passira-cw-review com UUID temporal: review-tests-final.log (175 aprovados), review-build.log (aprovado), review-browser.log (três aprovados), capturas cw-products/integration/dashboard/history/tracking em test-results. Esses arquivos são evidência local e não entram no versionamento. Rodadas anteriores com falha de seleção do índice/teste de navegador foram corrigidas antes da rodada final; instabilidade nativa intermitente permanece registrada em KNOWN_ISSUES.
+
+Checkpoint CI: PostgreSQL 16 descartável executou todas as migrations e aprovou os 24 testes de sistema no GitHub. MySQL 8.4 inicialmente bloqueou na autenticação caching_sha2_password antes das migrations. CI agora copia a chave pública conhecida do contêiner via Docker e a fornece pelo parâmetro cachingRsaPublicKey da URL. Não habilita recuperação arbitrária de chave nem muda TLS existente. Teste de configuração e TypeScript aprovados; nova rodada remota pendente.

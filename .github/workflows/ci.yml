@@ -61,11 +61,13 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Copy the disposable MySQL server public key through Docker
+        run: docker cp "${{ job.services.mysql.id }}:/var/lib/mysql/public_key.pem" "$RUNNER_TEMP/cw-mysql-public.pem"
       - run: npm run test:system
         env:
           TEST_POSTGRES_URL: postgresql://postgres:disposable-ci-password@127.0.0.1:5432/postgres
           CARDAPIO_WEB_ENABLED: 'false'
       - run: npm run test:system
         env:
-          TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql
+          TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql?cachingRsaPublicKey=${{ runner.temp }}/cw-mysql-public.pem
           CARDAPIO_WEB_ENABLED: 'false'

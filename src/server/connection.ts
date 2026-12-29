@@ -11,6 +11,7 @@ export function mysqlConnection(url: string) {
     throw new Error('DATABASE_URL deve conter host, usuário, senha e nome do banco MySQL.');
   }
   const tls = connection.searchParams.get('ssl') === 'true' || connection.searchParams.has('sslaccept');
+  const publicKey = connection.searchParams.get('cachingRsaPublicKey');
   return {
     host: connection.hostname,
     port: Number(connection.port || 3306),
@@ -21,6 +22,7 @@ export function mysqlConnection(url: string) {
     connectTimeout: 15000,
     acquireTimeout: 15000,
     timezone: '+00:00',
+    ...(publicKey ? { cachingRsaPublicKey: publicKey } : {}),
     ...(tls ? { ssl: { rejectUnauthorized: true } } : {}),
   };
 }

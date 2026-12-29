@@ -39,3 +39,5 @@ sequenceDiagram
 ```
 
 Hosts oficiais por ambiente ficam em config.ts; domínio próprio vem exclusivamente de APP_PUBLIC_URL. Não há simulador importado pela aplicação. Consulte [SANDBOX](SANDBOX.md), [QUEUE](QUEUE.md) e [HOMOLOGATION](HOMOLOGATION.md).
+
+No CI, MySQL 8.4 usa a chave pública do próprio contêiner copiada pelo Docker. O parâmetro opcional cachingRsaPublicKey em DATABASE_URL aponta para um PEM conhecido e protegido no cliente, conforme [opções oficiais do conector](https://mariadb.com/docs/connectors/mariadb-connector-nodejs/node-js-connection-options). Não há allowPublicKeyRetrieval automático; TLS verificado continua inalterado. Não configure caminho de chave proveniente de entrada do navegador. PostgreSQL 16 descartável já passou nas migrations e 24 testes de sistema no CI; MySQL aguarda a rodada com a chave.

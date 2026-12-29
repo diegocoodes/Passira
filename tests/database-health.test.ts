@@ -27,6 +27,9 @@ test('MySQL connections decode credentials and use verified TLS when requested',
   assert.equal(options.timezone, '+00:00');
   assert.ok(!('ssl' in options));
   assert.deepEqual(mysqlConnection('mysql://user:private@host/passira?sslaccept=strict').ssl, { rejectUnauthorized: true });
+  const pinned = mysqlConnection('mysql://user:private@host/passira?cachingRsaPublicKey=%2Ftmp%2Fknown-server.pem');
+  assert.equal(pinned.cachingRsaPublicKey, '/tmp/known-server.pem');
+  assert.equal('allowPublicKeyRetrieval' in pinned, false);
   assert.throws(() => mysqlConnection('postgres://user:private@host/passira'));
 });
 
