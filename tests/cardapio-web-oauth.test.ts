@@ -13,6 +13,7 @@ import { readIntegrationStatus } from '../src/server/integrations/cardapio-web/c
 import { getCardapioWebConfig } from '../src/server/integrations/cardapio-web/config';
 import { encrypt, decrypt } from '../src/server/integrations/cardapio-web/crypto';
 import { CardapioWebError } from '../src/server/integrations/cardapio-web/errors';
+import { logActions } from '../src/lib/system-logs';
 import { GET as statusRoute } from '../src/app/api/admin/integrations/cardapio-web/status/route';
 import { POST as connectRoute } from '../src/app/api/admin/integrations/cardapio-web/connect/route';
 import { GET as callbackRoute } from '../src/app/api/integrations/cardapio-web/oauth/callback/route';
@@ -366,4 +367,53 @@ test('official HTTPS origin is canonical and remote insecure production origins 
   assert.equal(config().urls.callback, 'https://restaurantepassira.com.br/api/integrations/cardapio-web/oauth/callback');
   assert.throws(() => getCardapioWebConfig({ ...process.env, NODE_ENV: 'production', APP_PUBLIC_URL: 'http://remote.example' }), denied('CARDAPIO_WEB_NOT_CONFIGURED'));
   assert.equal(getCardapioWebConfig({ ...process.env, NODE_ENV: 'production', APP_PUBLIC_URL: 'http://127.0.0.1:3100' }).urls.login, 'http://127.0.0.1:3100/admin/entrar/');
+});
+
+test('connected status reads bounded integration history without MySQL LIKE and preserves existing tokens', async t => {
+  const calls = provider(t, url => url.endsWith('/context') ? Response.json(identity('13042')) : undefined);
+  await connected();
+  const row = await connection(), tokenBefore = await savedToken(), requestsBefore = calls.length;
+  await db().systemLog.createMany({ data: [
+    { action: 'access.login', category: 'access', level: 'info', summary: 'Unrelated action', entityId: row.id, details: {} },
+    { action: 'integration.connected', category: 'settings', level: 'info', summary: 'Other connection', entityId: 'other-connection', details: {} },
+  ] });
+  const original = db();
+  const extended = original.$extends({ query: { systemLog: { findMany({ args, query }) {
+    const action = args.where?.action;
+    if (action && typeof action === 'object' && 'startsWith' in action) {
+      throw new Error('MySQL 1267: Illegal mix of collations for operation LIKE');
+    }
+    assert.deepEqual(action, { in: Object.keys(logActions).filter(name => name.startsWith('integration.')) });
+    assert.equal(args.where?.entityId, row.id);
+    assert.equal(args.take, 15);
+    return query(args);
+  } } } });
+  const globalDb = globalThis as unknown as { passiraDb: ReturnType<typeof db> };
+  globalDb.passiraDb = extended as unknown as ReturnType<typeof db>;
+  t.after(() => { globalDb.passiraDb = original; });
+  const status = await root(readIntegrationStatus);
+  assert.equal(status.status, 'CONNECTED');
+  assert.equal(status.storeId, '13042');
+  assert.ok(status.history.some(entry => entry.summary.includes('conectado')));
+  assert.ok(status.history.every(entry => !['Unrelated action', 'Other connection'].includes(entry.summary)));
+  const response = await root(() => statusRoute(new Request('https://restaurantepassira.com.br/api/admin/integrations/cardapio-web/status/')));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).storeId, '13042');
+  assert.deepEqual(await savedToken(), tokenBefore);
+  assert.equal(calls.length, requestsBefore);
+  assert.ok(!JSON.stringify(status).includes('access-initial'));
+});
+
+test('expected OAuth rejection remains readable in the integration panel without another authorization', async t => {
+  const calls = provider(t, url => url.endsWith('/token')
+    ? Response.json({ error: 'invalid_grant', error_description: 'private-provider-detail' }, { status: 400 }) : undefined);
+  const input = await authorization();
+  await assert.rejects(root(() => completeOAuth(input)), denied('CARDAPIO_WEB_HTTP_400'));
+  const status = await root(readIntegrationStatus);
+  assert.equal(status.status, 'ERROR');
+  assert.match(status.error || '', /CARDAPIO_WEB_HTTP_400/);
+  assert.ok(status.history.length > 0);
+  assert.ok(!JSON.stringify(status).includes('private-provider-detail'));
+  assert.equal(await db().integrationToken.count(), 0);
+  assert.equal(calls.length, 1);
 });

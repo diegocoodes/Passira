@@ -1,5 +1,6 @@
 import type { IntegrationConnection, Prisma } from '@/generated/prisma/client';
 import type { CardapioWebStatus } from '@/lib/cardapio-web';
+import { logActions } from '@/lib/system-logs';
 import { db } from '@/server/db';
 import { currentAdminSessionReference, requireAuth, type AuthAdmin } from '@/server/auth';
 import { assertCurrentPermission, hasPermission } from '@/server/authorization';
@@ -79,7 +80,9 @@ export async function readIntegrationStatus(): Promise<CardapioWebStatus> {
   const pending = row.status === 'CONNECTING' ? await db().integrationOAuthState.findFirst({ where: {
     connectionId: row.id, consumedAt: null, expiresAt: { gt: new Date() }, connectionVersion: row.version,
   }, select: { id: true } }) : null;
-  const history = await db().systemLog.findMany({ where: { entityId: row.id, action: { startsWith: 'integration.' } },
+  // Exact registered actions avoid LIKE's collation conflict with MariaDB bound parameters.
+  const actions = Object.keys(logActions).filter(action => action.startsWith('integration.'));
+  const history = await db().systemLog.findMany({ where: { entityId: row.id, action: { in: actions } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 15, select: { id: true, summary: true, createdAt: true, details: true } });
   const token = await db().integrationToken.findUnique({ where: { connectionId: row.id }, select: { id: true } });
   return { ...empty, configured: true, available: row.clientId === config.clientId,
