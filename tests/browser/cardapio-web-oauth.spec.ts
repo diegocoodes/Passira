@@ -13,7 +13,9 @@ test('administrator connects through cross-site Strict return, tests, reconnects
     callback.searchParams.set('code', 'browser-fixture-code');
     await route.fulfill({ contentType: 'text/html', body: `<html><body><a href="${callback.toString().replaceAll('&', '&amp;')}">Autorizar loja de teste</a></body></html>` });
   });
-  await page.goto('/admin/integracoes/cardapio-web');
+  await page.goto('/admin/');
+  await page.getByRole('link', { name: 'Integrações', exact: true }).click();
+  await expect(page).toHaveURL(`${origin}/admin/integracoes/cardapio-web`);
   await expect(page.getByText('Desconectado', { exact: true })).toBeVisible();
   const authorize = async (button: string) => {
     await page.getByRole('button', { name: button, exact: true }).click();
@@ -25,6 +27,9 @@ test('administrator connects through cross-site Strict return, tests, reconnects
     await expect(page.getByText('Conectado', { exact: true })).toBeVisible();
   };
   await authorize('Conectar Cardápio Web');
+  await page.goto('/admin/');
+  await page.getByRole('link', { name: 'Integrações', exact: true }).click();
+  await expect(page.getByText('Conectado', { exact: true })).toBeVisible();
   await expect(page.getByText('Loja do teste de integração', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Testar conexão', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Conexão verificada com sucesso.' })).toBeVisible();
