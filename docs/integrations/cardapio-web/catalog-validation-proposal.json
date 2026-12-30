@@ -1,0 +1,57 @@
+{
+  "status": "PROPOSED_AWAITING_AUTHENTICATED_CW_LOOKUP",
+  "publishedCommitReviewed": "97eb75e10cb6231eb8af544f7db09cad51e3d3a8",
+  "environment": "sandbox",
+  "expectedMerchantId": "13042",
+  "authenticatedMerchantId": null,
+  "localProduct": {
+    "id": "item-2169207",
+    "variantId": "price-2778747",
+    "name": "Coca Zero Lata, 350ml",
+    "categoryId": "274513",
+    "deliveryCents": 850,
+    "pickupCents": 850,
+    "enabled": true,
+    "blocked": false
+  },
+  "expectedExternalProduct": {
+    "id": "68223",
+    "externalCode": "2169207",
+    "priceCents": 850,
+    "authenticatedResult": null
+  },
+  "expectedNeighborhood": {
+    "id": 2540,
+    "name": "San Martin",
+    "deliveryFeeCents": 500,
+    "estimatedDeliveryMinutes": 45,
+    "authenticatedResult": null
+  },
+  "expectedCashPayment": {
+    "localMethod": "CASH",
+    "externalId": 24721,
+    "kind": "money",
+    "authenticatedResult": null
+  },
+  "proposedProductMapping": {
+    "action": "saveMapping",
+    "data": {
+      "kind": "PRODUCT",
+      "localKey": "price-2778747",
+      "externalId": "68223",
+      "revision": 0
+    }
+  },
+  "mappingRevisionRule": "Zero only when no mapping exists; otherwise use the current revision returned by the workspace.",
+  "executeAutomatically": false,
+  "prohibitedActions": [
+    "bulk product import",
+    "replace existing products",
+    "send orders",
+    "enable queue",
+    "enable webhooks",
+    "enable printing",
+    "reconnect OAuth",
+    "mutate tokens"
+  ]
+}
