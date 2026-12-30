@@ -10,6 +10,6 @@ export async function POST(request: Request) {
     try {
       await completeStagedOAuth(jar.get(returnCookie)?.value || '');
       return new Response(null, { status: 303, headers: { Location: getCardapioWebConfig().urls.installation, 'Cache-Control': 'no-store' } });
-    } finally { jar.set(returnCookie, '', { maxAge: 0, path: '/api/integrations/cardapio-web/oauth/' }); }
+    } finally { jar.set(returnCookie, '', { maxAge: 0, path: returnCookie.startsWith('__Host-') ? '/' : '/api/integrations/cardapio-web/oauth/' }); }
   }, true);
 }

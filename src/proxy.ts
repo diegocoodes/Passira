@@ -3,8 +3,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { requestProtocol } from './server/request-security';
 import { canSendMetaEvents } from './lib/meta-pixel';
 import { preservesCardapioWebPath } from './lib/cardapio-web-paths';
+import { sandboxEnabled, sandboxGate, sandboxHeaders } from './server/sandbox';
 
 export function proxy(request: NextRequest) {
+  const gated = sandboxGate(request);
+  if (gated) return gated;
   const pathname = request.nextUrl.pathname;
   // Keep the existing trailingSlash policy except for exact CW registration URLs.
   if (!preservesCardapioWebPath(pathname) && !pathname.startsWith('/.well-known/')) {
@@ -18,7 +21,7 @@ export function proxy(request: NextRequest) {
   }
   const nonce = randomBytes(18).toString('base64');
   const development = process.env.NODE_ENV === 'development';
-  const pixel = canSendMetaEvents(request.nextUrl.pathname);
+  const pixel = !sandboxEnabled() && canSendMetaEvents(request.nextUrl.pathname);
   const policy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${pixel ? ' https://connect.facebook.net' : ''}${development ? " 'unsafe-eval'" : ''}`,
@@ -43,6 +46,7 @@ export function proxy(request: NextRequest) {
   headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
+  if (sandboxEnabled()) for (const [key, value] of Object.entries(sandboxHeaders)) response.headers.set(key, value);
   return response;
 }
 

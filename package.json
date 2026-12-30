@@ -17,6 +17,7 @@
     "db:setup": "tsx scripts/setup-database.ts",
     "db:prepare": "npm run db:migrate && npm run db:setup",
     "build:hostinger": "node scripts/check-hostinger-config.mjs && npm run db:prepare && npm run build",
+    "build:sandbox": "node scripts/check-sandbox-config.mjs && npm run build:hostinger",
     "db:studio": "prisma studio",
     "test:system": "tsx --test tests/system.test.ts",
     "test:e2e": "playwright test",

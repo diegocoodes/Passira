@@ -6,6 +6,9 @@ import { getCatalog } from '@/server/catalog';
 import { currentCustomer } from '@/server/customer-auth';
 import { AccountProvider } from '@/components/account-provider';
 import { MetaPixel } from '@/components/meta-pixel';
+import { SandboxNotice } from '@/components/sandbox-notice';
+import { sandboxEnabled } from '@/server/sandbox';
+import './sandbox.css';
 import './globals.css';
 import './brand.css';
 import './storefront-sections.css';
@@ -30,9 +33,9 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
   const requestHeaders = await headers();
-  if (requestHeaders.get('x-passira-path')?.startsWith('/admin')) return <html lang="pt-BR"><body>{children}</body></html>;
+  if (requestHeaders.get('x-passira-path')?.startsWith('/admin')) return <html lang="pt-BR"><body><SandboxNotice />{children}</body></html>;
   const catalog = await getCatalog();
   const user = await currentCustomer();
   const nonce = requestHeaders.get('x-nonce') || undefined;
-  return <html lang="pt-BR" data-type="place" data-scroll-behavior="smooth"><body><meta name="page-type" content="place" /><meta name="site-kind" content="other" /><meta name="page-kind" content="place" /><AccountProvider initialUser={user}><MenuProvider initial={catalog}>{children}</MenuProvider></AccountProvider><MetaPixel nonce={nonce} /></body></html>;
+  return <html lang="pt-BR" data-type="place" data-scroll-behavior="smooth"><body><SandboxNotice /><meta name="page-type" content="place" /><meta name="site-kind" content="other" /><meta name="page-kind" content="place" /><AccountProvider initialUser={user}><MenuProvider initial={catalog}>{children}</MenuProvider></AccountProvider>{!sandboxEnabled() && <MetaPixel nonce={nonce} />}</body></html>;
 }

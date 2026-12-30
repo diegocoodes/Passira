@@ -7,8 +7,9 @@ import { exchangeCode, readIdentity, revokeToken } from './client';
 import { acquireConnection, assertIntegrationActor, connectionWhere, integrationAdmin, recordFailure, releaseConnection } from './connection-service';
 import { CardapioWebError } from './errors';
 import { callbackSchema, type OAuthCallback } from './schemas';
+import { sandboxCookie } from '@/server/sandbox';
 
-export const returnCookie = 'passira-cw-return';
+export const returnCookie = sandboxCookie('passira-cw-return', 'passira-sandbox-cw-return');
 const invalidState = () => new CardapioWebError('CARDAPIO_WEB_INVALID_STATE', 400, 'A autorização expirou, já foi utilizada ou não pertence a esta sessão. Inicie uma nova conexão.');
 
 export async function beginOAuth(reconnect = false) {

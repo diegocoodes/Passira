@@ -1,0 +1,18 @@
+.sandbox-notice {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .8rem;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border-bottom: 2px solid var(--red);
+  color: var(--ink);
+  background: var(--white);
+  font-family: var(--sans);
+  font-size: .875rem;
+}
+.sandbox-notice strong { color: var(--green-dark); font-family: var(--display); font-size: 1rem; }
+.sandbox-notice + .module-shell .module-sidebar { top: 44px; }

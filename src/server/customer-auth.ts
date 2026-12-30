@@ -6,8 +6,9 @@ import { digest, HttpError } from './auth';
 import { formatCpf, formatPhone, validCpf } from '@/lib/format';
 import type { AccountUser } from '@/lib/account';
 import { hashPassword, verifyPassword } from './passwords';
+import { sandboxCookie } from './sandbox';
 
-const COOKIE = 'passira-customer';
+const COOKIE = sandboxCookie('passira-customer', 'passira-sandbox-customer');
 const email = z.email('Informe um email válido.').max(191).transform(value => value.toLowerCase());
 const loginSchema = z.object({ email: z.string().trim().pipe(email), password: z.string().min(1, 'Informe sua senha.').max(128, 'A senha deve ter até 128 caracteres.') });
 const profileSchema = z.object({

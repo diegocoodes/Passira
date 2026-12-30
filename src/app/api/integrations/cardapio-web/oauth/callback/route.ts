@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     }
     const staged = await stageOAuthReturn(parsed.data);
     (await cookies()).set(returnCookie, staged.receipt, { httpOnly: true, secure: new URL(config.urls.callback).protocol === 'https:',
-      sameSite: 'strict', path: '/api/integrations/cardapio-web/oauth/', maxAge: staged.maxAge });
+      sameSite: 'strict', path: returnCookie.startsWith('__Host-') ? '/' : '/api/integrations/cardapio-web/oauth/', maxAge: staged.maxAge });
     // A user initiated same-origin POST restores the existing Strict session.
     // No code, state, credentials or external markup enters this document.
     return new Response(callbackDocument, {

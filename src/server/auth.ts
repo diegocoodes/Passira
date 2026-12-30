@@ -5,8 +5,9 @@ import { db } from './db';
 import { recordLog, setLogActor, type LogActor } from './system-logs';
 import { permissionLabels, roleSlugs, type PermissionKey, type RoleSlug } from '@/lib/permissions';
 import type { AdminIdentity } from '@/lib/admin';
+import { sandboxCookie } from './sandbox';
 
-const COOKIE = 'passira-admin';
+const COOKIE = sandboxCookie('passira-admin', 'passira-sandbox-admin');
 export { hashPassword, verifyPassword } from './passwords';
 export const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const sessionContext = new AsyncLocalStorage<string>();

@@ -2,6 +2,12 @@
 
 ## Progresso de desenvolvimento
 
+### Criação autorizada do Sandbox em 30/12/2026
+
+Branch sandbox criada de f496399 em worktree próprio, sem copiar alterações locais anteriores. Aplicação independente sandbox.restaurantepassira.com.br provisionada no plano atual, SSL ativo, DNS exclusivo do subdomínio e banco MySQL/usuário próprios, com nome abreviado passira_sbx para respeitar o limite do provedor. Dezenove variáveis configuradas só na aplicação nova, com chave AES e administrador exclusivos; credenciais CW pendentes e todas as flags false. Produção preservada no SHA 1cd8750/main e registros DNS anteriores conferidos intactos.
+
+Proteções implementadas na branch exclusiva: Basic de equipe, noindex/robots, cookies __Host- separados, banner Sandbox, bloqueio de vitrine/checkout/mutações comerciais/workers/impressão, pixel omitido e compatibilidade do callback e receptor de webhook com suas autenticações existentes. Preflight build:sandbox verifica banco/origem/flags antes de migrations. Rota administrativa somente leitura verifica identidade e contagens do banco novo. TypeScript, build local seguro e 30 testes aprovados. Publicação e verificação remota em andamento, sem pedidos ou OAuth real. Detalhes e resultado serão consolidados em [SANDBOX-DEPLOY](docs/integrations/cardapio-web/SANDBOX-DEPLOY.md).
+
 ### Auditoria efetiva MCP Hostinger em 30/12/2026
 
 Base b228956. MCP autenticado respondeu às leituras de hospedagem, assinatura, site, SSL/CDN, DNS, build, Git automático, variáveis mascaradas, banco e backups. Confirmados Cloud Startup/cloud_economy_v5 ativo, 11 websites Node.js no plano, um banco listado, aplicação Passira em Node24/Next16.4.6/Prisma7.10.1, SHA publicado 1cd87507b33febed857dd32790b0af95f5fc8179 e GitHub main com implantação automática ativa. Último build concluído às 16:12:02 UTC, com MySQL, 12 migrations e nenhuma pendente naquele momento. Não há executor SQL de leitura nas ferramentas encontradas; estado interno atual e versão exata do banco continuam sem confirmação direta.
