@@ -34,7 +34,13 @@ Clientes gerados, TypeScript aprovado, build production/webpack aprovado com URL
 
 ## Estado da publicação
 
-Infraestrutura, banco, SSL e variáveis preparados; publicação será acompanhada pelo MCP até estado final. O resultado efetivamente observado, SHA e validações remotas serão registrados ao concluir a implantação, sem presumir sucesso por pedido aceito.
+Primeiro deploy concluído pelo MCP na branch sandbox, commit funcional b496621da285cd8820226f473b225ffcfdcbdded. A verificação administrativa remota confirmou banco exclusivo e servidor 12.3.4-MariaDB-log, compatível com o conector MySQL/Prisma utilizado. Doze migrations aplicadas, nenhuma falha; clientes, contas de cliente, pedidos, jobs, agentes, impressoras e conexões CW ativos em zero. Impressão e aceitação automática false, OAuth false e quatro flags operacionais false.
+
+HTTP sem credenciais retorna 401 com noindex. Com credenciais de equipe, login 200 e painel exige a sessão administrativa adicional. Cookie administrativo __Host-passira-sandbox-admin confirmado Secure, HttpOnly, SameSite=Strict, sem Domain e Path=/. Robots retorna Disallow geral. A validação inicial detectou uma URL relativa no redirecionamento da raiz, rejeitada pelo runtime Next, e o GET do webhook bloqueado pelo perímetro. Corrigidos na revisão seguinte: redirecionamento absoluto para a origem configurada e GET autenticado delegado ao método existente. A expiração dos cookies __Host- também mantém Secure e Path=/.
+
+O commit posterior contém essas correções e esta documentação. Seu SHA exato e estado final serão conferidos no MCP e apresentados na entrega. Nenhum pedido ou OAuth real foi executado. A produção permaneceu no SHA 1cd87507b33febed857dd32790b0af95f5fc8179/main e HTTP 200 durante as verificações.
+
+Na cópia isolada, a suíte completa aprovou 180 testes sem skips ou falhas. TypeScript e build production/webpack aprovados; os testes pertinentes foram repetidos após a correção de cookies. A revisão visual usou as cores/fontes existentes, e segredos foram conferidos fora do índice Git. A chave e as senhas permanecem somente no arquivo local ignorado e nas variáveis da aplicação independente.
 
 ## Próxima etapa OAuth
 

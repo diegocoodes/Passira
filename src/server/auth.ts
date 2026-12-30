@@ -62,7 +62,8 @@ export async function endSession() {
     const deleted = await tx.session.deleteMany({ where: { id: digest(token) } });
     if (session && deleted.count) await recordLog({ action: 'access.logout', actor: session.admin }, tx);
   });
-  jar.delete(COOKIE);
+  if (COOKIE.startsWith('__Host-')) jar.set(COOKIE, '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 });
+  else jar.delete(COOKIE);
 }
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 export async function rateLimit(key: string, limit: number, seconds: number) {

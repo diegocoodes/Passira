@@ -81,5 +81,6 @@ export async function revokeCustomerSession(token: string) { await db().customer
 export async function endCustomerSession() {
   const jar = await cookies(), token = jar.get(COOKIE)?.value;
   if (token) await revokeCustomerSession(token);
-  jar.delete(COOKIE);
+  if (COOKIE.startsWith('__Host-')) jar.set(COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
+  else jar.delete(COOKIE);
 }

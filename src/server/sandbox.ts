@@ -34,8 +34,9 @@ export function sandboxGate(request: Request): Response | null {
     ...sandboxHeaders, 'WWW-Authenticate': 'Basic realm="Passira Sandbox", charset="UTF-8"',
   } });
   if (path === '/') return new Response(null, { status: 303, headers: {
-    ...sandboxHeaders, Location: '/admin/integracoes/cardapio-web',
+    ...sandboxHeaders, Location: new URL('/admin/integracoes/cardapio-web', process.env.APP_PUBLIC_URL || request.url).href,
   } });
+  if (path === '/api/webhooks/cardapio-web' && ['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return null;
   const admin = path === '/admin' || path.startsWith('/admin/');
   const api = path.startsWith('/api/admin/');
   const oauth = path.startsWith('/api/integrations/cardapio-web/oauth/');

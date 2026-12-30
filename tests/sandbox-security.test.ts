@@ -23,6 +23,10 @@ test('sandbox perimeter fails closed, blocks commerce and preserves OAuth and to
     assert.equal(sandboxGate(request('/api/integrations/cardapio-web/oauth/callback?code=fixture&state=fixture', 'GET', basic)), null);
     assert.equal(sandboxGate(request('/api/integrations/cardapio-web/oauth/complete/', 'POST', basic)), null);
     assert.equal(sandboxGate(request('/api/webhooks/cardapio-web', 'POST')), null);
+    assert.equal(sandboxGate(request('/api/webhooks/cardapio-web', 'GET', basic)), null);
+    const root = sandboxGate(request('/', 'GET', basic));
+    assert.equal(root?.status, 303);
+    assert.equal(new URL(root!.headers.get('location')!).pathname, '/admin/integracoes/cardapio-web');
     for (const path of ['/api/orders/', '/api/admin/orders/', '/api/admin/integrations/cardapio-web/workspace/',
       '/api/internal/integrations/cardapio-web/run/', '/api/admin/printers/', '/api/customer/register/']) {
       assert.equal(sandboxGate(request(path, 'POST', basic))?.status, 403);
