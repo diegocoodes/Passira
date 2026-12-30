@@ -38,9 +38,34 @@ Primeiro deploy concluído pelo MCP na branch sandbox, commit funcional b496621d
 
 HTTP sem credenciais retorna 401 com noindex. Com credenciais de equipe, login 200 e painel exige a sessão administrativa adicional. Cookie administrativo __Host-passira-sandbox-admin confirmado Secure, HttpOnly, SameSite=Strict, sem Domain e Path=/. Robots retorna Disallow geral. A validação inicial detectou uma URL relativa no redirecionamento da raiz, rejeitada pelo runtime Next, e o GET do webhook bloqueado pelo perímetro. Corrigidos na revisão seguinte: redirecionamento absoluto para a origem configurada e GET autenticado delegado ao método existente. A expiração dos cookies __Host- também mantém Secure e Path=/.
 
-O commit posterior contém essas correções e esta documentação. Seu SHA exato e estado final serão conferidos no MCP e apresentados na entrega. Nenhum pedido ou OAuth real foi executado. A produção permaneceu no SHA 1cd87507b33febed857dd32790b0af95f5fc8179/main e HTTP 200 durante as verificações.
+As correções foram publicadas com sucesso no commit funcional `d0bfd46414774a370b45fe4698ea0077df304a71`, branch sandbox, estado completed no MCP. A validação final confirmou raiz autenticada 303 para o painel, login 200, painel autenticado 200, callback 503 controlado enquanto desativado, webhook GET 405 e robots 200, todos com noindex. Sem credenciais de equipe o acesso retorna 401. Logout retornou 200, expirou o cookie protegido com Secure/Path=/ e a sessão revogada retornou 401.
+
+Nenhum pedido ou OAuth real foi executado. A produção permaneceu no SHA 1cd87507b33febed857dd32790b0af95f5fc8179/main e HTTP 200 durante as verificações. Uma revisão documental posterior pode ter SHA diferente no deploy, sem alterar o código funcional validado acima.
 
 Na cópia isolada, a suíte completa aprovou 180 testes sem skips ou falhas. TypeScript e build production/webpack aprovados; os testes pertinentes foram repetidos após a correção de cookies. A revisão visual usou as cores/fontes existentes, e segredos foram conferidos fora do índice Git. A chave e as senhas permanecem somente no arquivo local ignorado e nas variáveis da aplicação independente.
+
+O painel foi validado em navegador com 1366 e 390 pixels, banner visível e sem overflow horizontal. Capturas e resultados somente locais em test-results/sandbox-panel-*.png, sandbox-browser-verification.json e sandbox-final-verification.json, ignorados pelo Git. Dados de senha, chave, Authorization e cookie não foram gravados nesses resultados.
+
+| Recurso | Resultado confirmado |
+| --- | --- |
+| Aplicação | Node.js independente no mesmo plano Cloud Startup |
+| Domínio | sandbox.restaurantepassira.com.br |
+| SSL | Ativo, HTTPS válido, renovação do provedor |
+| DNS | ALIAS do Sandbox e registros auxiliares novos, originais preservados |
+| Git | diegocoodes/Passira, somente branch sandbox |
+| Publicação funcional | d0bfd46414774a370b45fe4698ea0077df304a71, completed |
+| Build | Node24, Next16.4.6, Prisma7.10.1, build:sandbox |
+| Banco | u795723691_passira_sbx, exclusivo; servidor 12.3.4-MariaDB-log pelo conector MySQL |
+| Migrations | 12 aplicadas, nenhuma falha; revisão seguinte sem pendências |
+| Dados | Zero clientes, contas de clientes, pedidos, jobs, agentes, impressoras e conexões ativas CW |
+| Variáveis | 19 cadastradas exclusivamente na aplicação nova |
+| Pendências privadas | client_id e webhook_token oficiais; não enviar pelo chat |
+| OAuth e operações | Desligados, aguardando URI aprovada e nova liberação de conexão |
+| Acesso | Basic de equipe e sessão administrativa exclusiva, logout validado |
+| Indexação | X-Robots-Tag e robots restritivos confirmados |
+| Custos | Nenhuma compra/assinatura adicional; recursos do plano existente |
+
+Para acessar, abrir o arquivo privado `.env.hostinger-sandbox.local` no worktree Passira-sandbox e usar ADMIN_EMAIL/ADMIN_PASSWORD no pedido de autenticação do navegador e no login administrativo. O arquivo não está versionado. A aplicação comercial não utiliza essas credenciais.
 
 ## Próxima etapa OAuth
 
