@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.cjs';
 import { randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { db } from '../src/server/db';

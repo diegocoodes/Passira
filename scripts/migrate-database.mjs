@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.cjs';
 import { createClient } from '@libsql/client';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

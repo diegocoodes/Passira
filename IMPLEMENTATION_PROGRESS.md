@@ -2,6 +2,14 @@
 
 ## Progresso de desenvolvimento
 
+### Preparação de homologação Sandbox em 30/12/2026
+
+Base inicial ff62f2a, branch main. Auditoria CW01 a CW09 concluída sem recriar funcionalidades. Documentação oficial atual e OpenAPI consultados; portal/API Sandbox e contratos OAuth, identidade, catálogo, pagamentos, pedidos e webhooks conferidos. Configuração local separada em .env.development.local, ignorada pelo Git, mantendo .env.local anterior e URLs oficiais. Chave AES de 32 bytes gerada diretamente no arquivo privado; client_id e webhook_token vazios, todas as flags false. Banco anterior preservado; novo SQLite prisma/cw-sandbox.db recebeu as 14 migrations existentes e setup local. Nenhuma migration pendente nesse banco.
+
+Prisma e CLIs relevantes agora compartilham o carregador de ambiente do Next.js para evitar bancos diferentes entre aplicação e comandos. Diagnóstico sem valores verifica formatos, banco somente leitura, migrations/checksums e callback declarado pelo operador. O callback cadastrado retorna ao domínio público, incompatível com o desenvolvimento local; é necessário cadastro adicional autorizado ou origem HTTPS de homologação. Nenhuma alteração no fornecedor, hospedagem, produção ou .env; nenhum pedido real, cobrança, deploy ou desenvolvimento 3LM. Trabalhos locais anteriores de impressão preservados e fora do commit.
+
+Validação: Node24/npm12, dependências completas, três clientes gerados, três schemas válidos, TypeScript e build aprovados. Três novos testes e três jornadas Playwright CW aprovados com fornecedor simulado; pipeline isolado com 31 aprovações. Suíte completa executada duas vezes, cada uma com 193 aprovações e uma falha de encerramento de arquivo, em pipeline e depois employees, após as asserções; padrão compatível com instabilidade Windows/SQLite preexistente, sem causa exata demonstrada nesta rodada. Não é declarada aprovação integral. Detalhes em [auditoria](docs/qa/CARDAPIO-WEB-SANDBOX-AUDIT.md) e [instruções de configuração](docs/integrations/cardapio-web/SANDBOX-PREPARATION.md).
+
 ### Execução complementar autorizada: CW-04 a CW-09 e V1-14 a V1-17
 
 Base confirmada `86f398d`. O documento anexado autoriza execução sequencial integral, sem pausas de aprovação entre etapas. Permanecem proibidos deploy, migrations operacionais, chamadas comerciais reais, alterações no CW Devs, mensagens, cobranças e ativação de integrações. Preservar alterações locais de impressão; reaproveitar dashboard e histórico locais após revisão, sem implementar transporte físico ou presumir comunicação 3LM.

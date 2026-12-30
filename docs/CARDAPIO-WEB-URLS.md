@@ -1,5 +1,7 @@
 # Cardápio Web: CW-01, CW-02 e CW-03
 
+Estado atual de preparação local em 30/12/2026: consulte [Sandbox](integrations/cardapio-web/SANDBOX-PREPARATION.md). O arquivo exclusivo de desenvolvimento é `.env.development.local`, com origem loopback e banco SQLite separado. O `.env.local` anterior e as URLs oficiais foram preservados. A chave local já está protegida; credenciais oficiais continuam vazias e a integração desativada. O callback local ainda depende de cadastro autorizado. Os resultados históricos abaixo não substituem essa preparação.
+
 O commit `13a84d9` preparou as URLs; `86f398d` implementou CW01 a CW03. A continuação de 29/12/2026 implementa CW04 a CW09 com flags desativadas por padrão, catálogo, outbox, envio, webhooks, status e monitoramento. Nenhum pedido real foi enviado e não houve deploy ou ativação remota.
 
 ## Estado das etapas

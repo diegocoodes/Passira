@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.cjs';
 
 let valid = false;
 try {

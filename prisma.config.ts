@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './scripts/load-env.cjs';
 import { defineConfig } from 'prisma/config';
 import path from 'node:path';
 

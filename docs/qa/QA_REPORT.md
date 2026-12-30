@@ -1,5 +1,7 @@
 # Relatório de implementação e QA
 
+Auditoria de preparação Sandbox de 30/12/2026: [relatório atual](CARDAPIO-WEB-SANDBOX-AUDIT.md) e [configuração local](../integrations/cardapio-web/SANDBOX-PREPARATION.md). Banco local separado preparado, chave protegida, credenciais vazias e integração desativada. TypeScript, três schemas/clientes, build, três testes novos e três jornadas Playwright CW aprovados. Pipeline isolado: 31 aprovados. Duas rodadas da suíte completa tiveram 193 aprovações e uma falha de encerramento de arquivo cada, em arquivos diferentes, compatível com a instabilidade Windows já registrada; não se declara suíte completa aprovada. Nenhuma conexão OAuth real, pedido, cobrança ou deploy realizado. Os resultados históricos abaixo permanecem como registro anterior.
+
 Data: 29/12/2026. Base: 86f398d, continuação de CW01 a CW03 iniciada em 13a84d9. Foram implementadas CW04 a CW09 e V114 a V117 no repositório. Nenhum deploy, ativação remota, migração operacional, pedido comercial, mensagem ou cobrança foi realizado. Testes de integração usam fornecedor simulado e SQLite descartável.
 
 ## Entrega e estrutura

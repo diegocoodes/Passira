@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.cjs';
 import { runIntegrationWorker } from '../src/server/integrations/cardapio-web/queue/worker';
 import { processWebhooksBatch } from '../src/server/integrations/cardapio-web/webhooks/processor';
 import { db } from '../src/server/db';

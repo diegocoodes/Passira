@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.cjs';
 import { db } from '../src/server/db';
 import { bootstrapOperationalData } from '../src/server/database-bootstrap';
 import { databaseIssue } from '../src/server/database-health';

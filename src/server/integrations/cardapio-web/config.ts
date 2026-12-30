@@ -46,7 +46,7 @@ export function buildCardapioWebAuthorizationUrl(
   return url.toString();
 }
 
-const configSchema = z.object({
+export const configSchema = z.object({
   CARDAPIO_WEB_ENABLED: z.literal('true'),
   CARDAPIO_WEB_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
   CARDAPIO_WEB_CLIENT_ID: z.string().trim().min(1).max(191),

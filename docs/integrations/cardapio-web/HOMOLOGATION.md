@@ -1,5 +1,7 @@
 # Checklist de homologação futura
 
+Preparação local de 30/12/2026 em [SANDBOX-PREPARATION](SANDBOX-PREPARATION.md). Aplicativo Sandbox aprovado e credenciais recebidas segundo o operador, ainda não inseridas no projeto. Chave local gerada, banco separado migrado e integração desativada. O bloqueio atual é preencher as credenciais localmente e aprovar um callback compatível. Nenhuma autorização OAuth real ou operação comercial foi executada. Os itens seguintes continuam sendo o checklist para a etapa futura.
+
 Execução com fornecedor real não autorizada nesta tarefa. Responsável deve registrar evidências e aprovar cada ambiente.
 
 - [ ] Receber client_id e confirmar aplicativo privado/loja Sandbox.
