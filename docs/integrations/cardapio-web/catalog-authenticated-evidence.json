@@ -1,0 +1,50 @@
+{
+  "evidenceSource": "Authenticated Passira backend responses supplied by the operator after clicking Atualizar catalogo",
+  "publishedCommitReviewed": "97eb75e10cb6231eb8af544f7db09cad51e3d3a8",
+  "identity": {
+    "status": "CONNECTED",
+    "environment": "sandbox",
+    "merchantId": "13042",
+    "storeName": "TESTE - Passira",
+    "scopes": ["auth", "store", "orders", "catalog"],
+    "source": "Operator confirmed the integration panel and successful connection test"
+  },
+  "snapshot": {
+    "syncedAt": "2026-12-30T22:57:11.568Z",
+    "staleAtCapture": false,
+    "externalProductCount": 1,
+    "externalItems": [
+      {
+        "id": "68223",
+        "name": "Coca Zero Lata - 350ml",
+        "externalCode": "2169207",
+        "priceCents": 850,
+        "status": "ACTIVE",
+        "kind": "regular_item",
+        "groups": []
+      }
+    ],
+    "externalPayments": [
+      {"id": 24721, "name": "Dinheiro", "kind": "money", "brands": []},
+      {"id": 24742, "name": "Cartão de crédito", "kind": "credit_card", "brands": []},
+      {"id": 24743, "name": "Cartão de débito", "kind": "debit_card", "brands": []},
+      {"id": 24744, "name": "Pix", "kind": "pix", "brands": []}
+    ],
+    "externalCategoriesExposedByWorkspace": false
+  },
+  "localCandidate": {
+    "productId": "item-2169207",
+    "variantId": "price-2778747",
+    "name": "Coca Zero Lata, 350ml",
+    "priceCents": 850,
+    "state": "UNMAPPED",
+    "mapping": null
+  },
+  "gates": {"orders": false, "queue": false, "catalog": true, "webhooks": false},
+  "settings": {"revision": 7, "paused": true, "statusSyncEnabled": false, "channels": []},
+  "existingMappings": {"mappedProducts": 0, "paymentMappings": []},
+  "metrics": {"orders": {}, "jobs": {}, "lastWebhook": null, "totalLocalVariants": 289},
+  "localCatalogPreservation": {"products": 192, "categories": 18, "publicResponseHashUnchanged": true},
+  "agentActions": {"mappingsSaved": 0, "ordersSent": 0, "variablesChanged": 0, "deploys": 0},
+  "actualTokenRefreshObserved": null
+}

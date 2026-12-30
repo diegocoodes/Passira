@@ -1,5 +1,7 @@
 # Preparação da validação do catálogo CW Sandbox
 
+Atualização posterior: o operador autorizou a renovação automática pelo fluxo oficial e executou a atualização autenticada do snapshot. A restrição de tokens descrita nesta preparação foi revista. Resultado real, correspondências e próximos passos em CATALOG-AUTHENTICATED-VALIDATION.md.
+
 Auditoria de 30/12/2026. Código publicado confirmado pelo MCP Hostinger: main/97eb75e10cb6231eb8af544f7db09cad51e3d3a8, completed. As 18 variáveis continuam cadastradas, com valores mascarados. Nenhuma variável foi alterada e nenhum deploy, pedido ou chamada autenticada à CW foi executado nesta preparação.
 
 ## Confirmações e pendências

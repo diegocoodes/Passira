@@ -1,9 +1,9 @@
 {
-  "status": "PROPOSED_AWAITING_AUTHENTICATED_CW_LOOKUP",
+  "status": "CORRESPONDENCE_OBSERVED_MAPPING_NOT_SAVED",
   "publishedCommitReviewed": "97eb75e10cb6231eb8af544f7db09cad51e3d3a8",
   "environment": "sandbox",
   "expectedMerchantId": "13042",
-  "authenticatedMerchantId": null,
+  "authenticatedMerchantId": "13042",
   "localProduct": {
     "id": "item-2169207",
     "variantId": "price-2778747",
@@ -18,7 +18,16 @@
     "id": "68223",
     "externalCode": "2169207",
     "priceCents": 850,
-    "authenticatedResult": null
+    "authenticatedResult": {
+      "id": "68223",
+      "name": "Coca Zero Lata - 350ml",
+      "externalCode": "2169207",
+      "priceCents": 850,
+      "status": "ACTIVE",
+      "kind": "regular_item",
+      "groups": [],
+      "snapshotSyncedAt": "2026-12-30T22:57:11.568Z"
+    }
   },
   "expectedNeighborhood": {
     "id": 2540,
@@ -31,7 +40,12 @@
     "localMethod": "CASH",
     "externalId": 24721,
     "kind": "money",
-    "authenticatedResult": null
+    "authenticatedResult": {
+      "id": 24721,
+      "name": "Dinheiro",
+      "kind": "money",
+      "brands": []
+    }
   },
   "proposedProductMapping": {
     "action": "saveMapping",
@@ -52,6 +66,9 @@
     "enable webhooks",
     "enable printing",
     "reconnect OAuth",
-    "mutate tokens"
-  ]
+    "manually replace tokens",
+    "revoke tokens"
+  ],
+  "identityEvidenceSource": "Operator confirmed connected Sandbox panel, merchant 13042 and successful connection test",
+  "officialAutomaticRefreshAuthorized": true
 }
