@@ -2,6 +2,14 @@
 
 ## Progresso de desenvolvimento
 
+### Preparação OAuth no domínio Hostinger em 30/12/2026
+
+Base 1cd8750. Diagnóstico local repetido sem exibir segredos: client_id e webhook_token vazios, chave válida, Sandbox desativado, SQLite exclusivo atualizado e impressão/aceitação automática desligadas. HTTPS público 200, painel 307 para login, callback 503 CARDAPIO_WEB_NOT_CONFIGURED, webhook GET 405; status/workspace CW retornam 401 e worker GET 405. Há suporte às rotas publicado, mas SHA, variáveis e migrations remotas não puderam ser confirmados: consulta Hostinger somente leitura não respondeu. Nenhuma chamada de escrita à hospedagem ou ao MCP CW.
+
+Preparados [plano Hostinger](docs/integrations/cardapio-web/HOSTINGER-OAUTH.md) e modelo de variáveis sem segredos. A aplicação usa um único banco; isolamento completo sob o domínio cadastrado exige MySQL exclusivo e janela controlada com bloqueio público anterior à troca, preservando a loja comercial. Não basta alterar DATABASE_URL na loja ativa. Nenhuma variável de produção ou arquivo privado foi modificado, nenhum deploy/push/migration remota/pedido foi realizado. Instrução atual do usuário suspende o push automático do AGENTS.md.
+
+Verificação Hostinger, schema MySQL, geração de clientes e build em production/webpack aprovados com URL MySQL fictícia sem acesso a banco. O comando completo build:hostinger não foi executado, pois contém migrations/setup e não há MySQL/Docker local. Testes pertinentes: 34 aprovados; pipeline com 31 asserções aprovadas, mas processo reprovado com 3221225477/0xC0000005 no Windows. Validar pipeline em Linux/MySQL isolado antes de operação. Trabalhos anteriores de impressão e schemas preservados, sem inclusão nesta entrega documental.
+
 ### Preparação de homologação Sandbox em 30/12/2026
 
 Base inicial ff62f2a, branch main. Auditoria CW01 a CW09 concluída sem recriar funcionalidades. Documentação oficial atual e OpenAPI consultados; portal/API Sandbox e contratos OAuth, identidade, catálogo, pagamentos, pedidos e webhooks conferidos. Configuração local separada em .env.development.local, ignorada pelo Git, mantendo .env.local anterior e URLs oficiais. Chave AES de 32 bytes gerada diretamente no arquivo privado; client_id e webhook_token vazios, todas as flags false. Banco anterior preservado; novo SQLite prisma/cw-sandbox.db recebeu as 14 migrations existentes e setup local. Nenhuma migration pendente nesse banco.
