@@ -2,6 +2,14 @@
 
 ## Progresso de desenvolvimento
 
+### Auditoria efetiva MCP Hostinger em 30/12/2026
+
+Base b228956. MCP autenticado respondeu às leituras de hospedagem, assinatura, site, SSL/CDN, DNS, build, Git automático, variáveis mascaradas, banco e backups. Confirmados Cloud Startup/cloud_economy_v5 ativo, 11 websites Node.js no plano, um banco listado, aplicação Passira em Node24/Next16.4.6/Prisma7.10.1, SHA publicado 1cd87507b33febed857dd32790b0af95f5fc8179 e GitHub main com implantação automática ativa. Último build concluído às 16:12:02 UTC, com MySQL, 12 migrations e nenhuma pendente naquele momento. Não há executor SQL de leitura nas ferramentas encontradas; estado interno atual e versão exata do banco continuam sem confirmação direta.
+
+Somente as cinco chaves básicas estão cadastradas no hPanel; APP_PUBLIC_URL e todas as variáveis CW estão ausentes desse cadastro, com callback 503 controlado. SSL válido, domínio/login 200, painel protegido, webhook GET405 e APIs administrativas401, sem POST remoto. Inventariados 33 snapshots; último par arquivos/banco de 30/12/2026 02:46:02 UTC. Subdomínio Sandbox ainda não configurado. Nova app no plano existente é a estratégia recomendada, sujeita a conferir uso instantâneo e autorização para provisionar/DNS/SSL/configuração/deploy somente isolados.
+
+Entregues [HOSTINGER-AUDIT](docs/integrations/cardapio-web/HOSTINGER-AUDIT.md), modelo de ambiente do subdomínio, fragmento de acesso/noindex e robots restritivo, todos sem segredos. Planos de deploy, backup, migrations, rollback, cadastro CW e validação preparados. TypeScript, três schemas/clientes, dependências e build production/webpack com MySQL fictício aprovados. Os 65 testes pertinentes passaram sem falhas/skips; instabilidade nativa histórica não reapareceu nesta rodada, sem declarar causa corrigida. Banco local com 14 migrations e nenhuma pendente. Nenhum deploy, push, DNS, alteração de ambiente/banco remoto, pedido ou recurso pago; produção, MCP CW e trabalhos locais anteriores preservados.
+
 ### Preparação OAuth no domínio Hostinger em 30/12/2026
 
 Base 1cd8750. Diagnóstico local repetido sem exibir segredos: client_id e webhook_token vazios, chave válida, Sandbox desativado, SQLite exclusivo atualizado e impressão/aceitação automática desligadas. HTTPS público 200, painel 307 para login, callback 503 CARDAPIO_WEB_NOT_CONFIGURED, webhook GET 405; status/workspace CW retornam 401 e worker GET 405. Há suporte às rotas publicado, mas SHA, variáveis e migrations remotas não puderam ser confirmados: consulta Hostinger somente leitura não respondeu. Nenhuma chamada de escrita à hospedagem ou ao MCP CW.

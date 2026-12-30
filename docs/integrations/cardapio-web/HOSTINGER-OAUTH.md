@@ -1,5 +1,7 @@
 # OAuth Sandbox no domínio oficial
 
+Atualização da consulta efetiva ao MCP Hostinger em 30/12/2026: [HOSTINGER-AUDIT](HOSTINGER-AUDIT.md). A nova execução confirmou Cloud Startup, SHA publicado 1cd8750, deploy automático main, MySQL, backups e ausência das variáveis CW no hPanel. Recomenda aplicação independente em subdomínio, preservando produção. As limitações de acesso abaixo são registro da execução anterior, não o resultado atual.
+
 Preparação em 30/12/2026. Este documento não autoriza publicação, push, alteração do hPanel, reinício do servidor ou migrations remotas. A orientação atual do usuário substitui o envio automático previsto no AGENTS.md. Não houve alteração no MCP Cardápio Web nem desenvolvimento 3LM.
 
 ## Resultado verificado

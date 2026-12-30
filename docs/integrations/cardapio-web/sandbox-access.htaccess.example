@@ -1,0 +1,15 @@
+# Fragment for the independent sandbox website only. Not applied.
+# Merge with Hostinger's generated Node.js routing; never overwrite that file.
+# Replace the placeholder with an absolute private path outside public_html.
+# Create its password file in a secure channel; no credentials belong here.
+# Verify support and effective protection on the isolated site before release.
+AuthType Basic
+AuthName "Passira homologacao"
+AuthUserFile "/CAMINHO_PRIVADO/passira-sandbox.htpasswd"
+Require valid-user
+
+# Verify that every response actually contains this header after deployment.
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+
+# Browser OAuth returns must work with the development team's existing login.
+# Webhook processing stays disabled; do not exempt it from access control here.
