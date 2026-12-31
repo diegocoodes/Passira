@@ -27,9 +27,12 @@ const admin=<T>(fn:()=>T)=>withAdminSession(adminToken,fn),kitchen=<T>(fn:()=>T)
 const day='2026-12-30',at=new Date(day+'T18:00:00Z'),previous=new Date('2026-12-29T18:00:00Z');
 const customer={name:'Cliente sintético',phone:'81999999999',cep:'00000000',street:'Endereço sintético',number:'1',neighborhood:'Bairro de teste',complement:'',cpf:'',payment:'cash',note:'PEDIDO DE HOMOLOGAÇÃO DIEGOCODES'};
 const denied=(error:unknown)=>error instanceof HttpError&&error.status===404;
+// Explicit IDs do not advance PostgreSQL sequences. Keep every fixture ID
+// independent of connector auto-increment behavior, reserving 16/17 below.
+let nextOrderId=1000;
 async function order(source:string,extra:Record<string,unknown>={}){
   const hom=source===HOMOLOGATION_SOURCE,productId=hom?'fixture-test':'fixture-real',quantity=1,unitCents=hom?850:1000;
-  return db().order.create({data:{token:randomBytes(24).toString('hex'),requestKey:randomUUID(),requestHash:'synthetic-fixture',source,status:'accepted',fulfillment:'delivery',customer:json(customer),subtotalCents:unitCents,deliveryCents:hom?500:200,totalCents:hom?1350:1200,paymentMethod:'CASH',paymentTiming:'ON_RECEIPT',paymentStatus:'PENDING',tenderedCents:hom?1350:1200,changeCents:0,createdAt:at,...extra,items:{create:{productId,title:hom?'Produto de homologação':'Produto real',quantity,unitCents,unitCostCents:hom?null:200,configuration:json({id:randomUUID(),productId,priceId:productId+'-price',quantity,flavorIds:[],selections:[],note:''}),details:[],categoryId:'fixture-category',categoryName:'Categoria sintética'}}}});
+  return db().order.create({data:{id:nextOrderId++,token:randomBytes(24).toString('hex'),requestKey:randomUUID(),requestHash:'synthetic-fixture',source,status:'accepted',fulfillment:'delivery',customer:json(customer),subtotalCents:unitCents,deliveryCents:hom?500:200,totalCents:hom?1350:1200,paymentMethod:'CASH',paymentTiming:'ON_RECEIPT',paymentStatus:'PENDING',tenderedCents:hom?1350:1200,changeCents:0,createdAt:at,...extra,items:{create:{productId,title:hom?'Produto de homologação':'Produto real',quantity,unitCents,unitCostCents:hom?null:200,configuration:json({id:randomUUID(),productId,priceId:productId+'-price',quantity,flavorIds:[],selections:[],note:''}),details:[],categoryId:'fixture-category',categoryName:'Categoria sintética'}}}});
 }
 async function tests16and17(){for(const id of [16,17])await order(HOMOLOGATION_SOURCE,{id});}
 async function snapshot(){return db().order.findMany({where:{id:{in:[16,17]}},orderBy:{id:'asc'},include:{items:true,events:true,integrationOrders:{include:{jobs:{include:{attempts:true}}}}}});}
