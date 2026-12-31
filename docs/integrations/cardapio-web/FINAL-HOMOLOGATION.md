@@ -34,6 +34,8 @@ Demais nomes já consumidos: APP_PUBLIC_URL, CARDAPIO_WEB_REDIRECT_URI, CARDAPIO
 
 Validação local desta rodada: TypeScript, geração dos três clientes, três schemas Prisma e build Next.js aprovados; quatro jornadas Playwright aprovadas, incluindo cinco larguras sem overflow e revisão visual de 390/1366. Revisão automatizada dos componentes sem apontamentos nas linhas analisadas; duas linhas longas não foram cobertas. Os 25 testes puros de endereço passaram. A suíte completa Windows registrou 251 asserções aprovadas e uma falha de encerramento de arquivo em homologation; a execução direcionada posterior também apresentou a falha nativa após as asserções. Não se declara suíte Windows integralmente aprovada. A execução Linux/conectores será registrada nos checks da PR, sem suprimir falhas locais.
 
+Reexecução diagnóstica Windows TAP: 36 testes de homologação aprovados, runnerStatus=0 e signal=null, confirmando que a falha de encerramento não ocorreu em todas as rodadas. CI inicial encontrou erro MySQL 1295 no preparo do trigger sintético; o fixture passou a usar o protocolo de texto do driver existente somente no banco descartável validado. Código da aplicação e migrations não foram alterados para contornar esse erro. Conferir a rodada final na PR adicional antes de aprovar qualquer publicação.
+
 | Funcionalidade | Estado anterior | Implementação realizada | Validação executada | Resultado | Pendência | Próxima ação |
 | --- | --- | --- | --- | --- | --- | --- |
 | Publicação PR #4 | Correção revisada, fora da main | Conferência do SHA, diff, checks e ausência de migrations | GitHub e Git | BLOQUEADO | MCP Node.js e backup atual | Conferir backup e integrar somente #4 |

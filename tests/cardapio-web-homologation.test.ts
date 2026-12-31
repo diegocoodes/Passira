@@ -2,6 +2,8 @@ import test,{before,after,beforeEach,type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
 import type {CartItem} from '../src/data/types';
+import {createConnection} from 'mariadb';
+import {mysqlConnection} from '../src/server/connection';
 import {disposableCwDatabase} from './helpers/disposable-cw-database';
 import {manualPrintLines} from '../src/server/manual-print';
 import {operationalMetrics} from '../src/server/operational-reports';
@@ -200,10 +202,13 @@ test('failure persisting external success recovers by stable reference without a
   const namespace=pg?new URL(database.url).searchParams.get('schema'):null;
   if(namespace)assert.match(namespace,/^passira_test_[a-f0-9]{32}$/);
   const table=pg?`"${namespace}"."IntegrationOrder"`:'IntegrationOrder',fn=`"${namespace}".cw_fail_save`;
-  if(pg){await db().$executeRawUnsafe(`CREATE FUNCTION ${fn}() RETURNS trigger AS $$ BEGIN IF NEW."externalOrderId" IS NOT NULL THEN RAISE EXCEPTION 'SYNTHETIC_PERSISTENCE_FAILURE'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql`);await db().$executeRawUnsafe(`CREATE TRIGGER cw_fail_save BEFORE UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION ${fn}()`);}
-  else await db().$executeRawUnsafe(mysql?"CREATE TRIGGER cw_fail_save BEFORE UPDATE ON IntegrationOrder FOR EACH ROW BEGIN IF NEW.externalOrderId IS NOT NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='SYNTHETIC_PERSISTENCE_FAILURE'; END IF; END":"CREATE TRIGGER cw_fail_save BEFORE UPDATE ON IntegrationOrder WHEN NEW.externalOrderId IS NOT NULL BEGIN SELECT RAISE(ABORT,'SYNTHETIC_PERSISTENCE_FAILURE'); END;");
+  // MySQL does not support CREATE TRIGGER in its prepared-statement protocol.
+  // Use the existing driver text protocol only in this proven disposable DB.
+  const ddl=async(sql:string)=>{if(!mysql)return db().$executeRawUnsafe(sql);assert.match(new URL(database.url).pathname,/^\/passira_test_[a-f0-9]{32}$/);const client=await createConnection(mysqlConnection(database.url));try{return await client.query(sql);}finally{await client.end();}};
+  if(pg){await ddl(`CREATE FUNCTION ${fn}() RETURNS trigger AS $$ BEGIN IF NEW."externalOrderId" IS NOT NULL THEN RAISE EXCEPTION 'SYNTHETIC_PERSISTENCE_FAILURE'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql`);await ddl(`CREATE TRIGGER cw_fail_save BEFORE UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION ${fn}()`);}
+  else await ddl(mysql?"CREATE TRIGGER cw_fail_save BEFORE UPDATE ON IntegrationOrder FOR EACH ROW BEGIN IF NEW.externalOrderId IS NOT NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='SYNTHETIC_PERSISTENCE_FAILURE'; END IF; END":"CREATE TRIGGER cw_fail_save BEFORE UPDATE ON IntegrationOrder WHEN NEW.externalOrderId IS NOT NULL BEGIN SELECT RAISE(ABORT,'SYNTHETIC_PERSISTENCE_FAILURE'); END;");
   try{await send(a.id,p);assert.equal((await db().integrationOrder.findUniqueOrThrow({where:{id:a.id}})).result,'UNKNOWN');await assert.rejects(send(a.id,p));}
-  finally{await db().$executeRawUnsafe(pg?`DROP TRIGGER cw_fail_save ON ${table}`:'DROP TRIGGER cw_fail_save');if(pg)await db().$executeRawUnsafe(`DROP FUNCTION ${fn}()`);}
+  finally{await ddl(pg?`DROP TRIGGER cw_fail_save ON ${table}`:'DROP TRIGGER cw_fail_save');if(pg)await ddl(`DROP FUNCTION ${fn}()`);}
   assert.equal((await execute('reconcile',undefined,{id:a.id}) as {matched:boolean}).matched,true);assert.equal(calls.filter(call=>call.path.endsWith('/orders')&&call.method==='POST').length,1);
 });
 
