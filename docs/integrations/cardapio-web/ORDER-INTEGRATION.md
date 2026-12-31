@@ -1,0 +1,24 @@
+# Integração de pedidos
+
+O serviço de homologação reutiliza `buildExternalOrder` e `processIntegrationJob`. O pedido é aceito localmente apenas como teste, com origem própria, pagamento ON_RECEIPT/PENDING, conta de cliente nula e nenhum cadastro de cliente operacional. Não passa pelas rotinas de impressão ou aceitação automática. A impressão manual desse tipo de pedido também é bloqueada.
+
+Pedidos de homologação ficam disponíveis na central e no histórico, identificados por sua origem, mas não entram nas métricas comerciais padrão nem no limite de capacidade do restaurante. O dashboard permite seleção explícita dessa origem para análise separada. O rastreamento existente acompanha os estados persistidos sem divulgar os dados de contato na busca pública por número.
+
+## Primeiro cenário
+
+| Campo | Valor |
+| --- | --- |
+| Cliente | Cliente Teste Passira |
+| Produto e variante locais | item-2169207, price-2778747 |
+| Produto CW e código | 68223, 2169207 |
+| Quantidade | 1 |
+| Subtotal, entrega, total | 850, 500, 1350 centavos |
+| Pagamento | CASH, método CW 24721 |
+| Recebido e troco | Não recebido, sem troco |
+| Observação | PEDIDO DE HOMOLOGAÇÃO DIEGOCODES |
+
+O payload final contém `order_id` exclusivo e estável, `display_id`, data não futura, order_type delivery, customer, delivery_address com coordenadas, totals, items e payments. Não inventa brand_id, não inclui `change_for` para dinheiro exato e não marca pagamento como realizado.
+
+Campos controlados ainda necessários para um envio real: telefone com DDD e 11 dígitos, CEP de 8 dígitos, rua, número, complemento quando aplicável, bairro/cidade/UF coerentes e coordenadas reais do endereço controlado. Não use coordenadas 0/0, telefone fictício ou dados de clientes reais. Preencha diretamente no painel; não envie segredos pelo chat.
+
+Contrato consultado: [Criar pedido](https://docs.cardapioweb.com/api-reference/pedidos/criar-pedido). As simulações automatizadas usam dados sintéticos exclusivamente em banco descartável e provider interceptado. Não são homologação real.

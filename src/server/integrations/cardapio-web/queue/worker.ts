@@ -10,10 +10,11 @@ import { safeIntegrationError,CardapioWebError } from '../errors';
 import { buildExternalOrder } from '../orders/order-mapper';
 import { createdOrderSchema } from '../orders/contracts';
 import { retryAt } from './retry-policy';
+import { HOMOLOGATION_SOURCE,verifyDispatch,type DispatchApproval } from '../homologation/guard';
 
 export async function recoverExpiredJobs(now=new Date()) {
   if(!orderSyncConfigured())return 0;
-  const rows=await db().integrationJob.findMany({where:{status:'PROCESSING',leaseExpiresAt:{lte:now},connection:{environment:process.env.CARDAPIO_WEB_ENVIRONMENT||'sandbox'}},take:100});
+  const rows=await db().integrationJob.findMany({where:{integrationOrder:{order:{source:{not:HOMOLOGATION_SOURCE}}},status:'PROCESSING',leaseExpiresAt:{lte:now},connection:{environment:process.env.CARDAPIO_WEB_ENVIRONMENT||'sandbox'}},take:100});
   let count=0;
   for(const row of rows)await operationalTransaction(async tx=>{
     const status=row.requestStartedAt?'UNKNOWN':row.attemptCount>=row.maxAttempts?'FAILED':'RETRY_SCHEDULED';
@@ -28,7 +29,7 @@ export async function claimIntegrationJob(workerId:string,now=new Date()) {
   const {connection}=await activeBusinessConnection('orders');
   if(connection.syncPaused)return null;
   return operationalTransaction(async tx=>{
-    const row=await tx.integrationJob.findFirst({where:{connectionId:connection.id,status:{in:['PENDING','RETRY_SCHEDULED']},availableAt:{lte:now}},orderBy:[{availableAt:'asc'},{id:'asc'}]});
+    const row=await tx.integrationJob.findFirst({where:{connectionId:connection.id,integrationOrder:{order:{source:{not:HOMOLOGATION_SOURCE}}},status:{in:['PENDING','RETRY_SCHEDULED']},availableAt:{lte:now}},orderBy:[{availableAt:'asc'},{id:'asc'}]});
     if(!row)return null;
     if(row.attemptCount>=row.maxAttempts){await tx.integrationJob.update({where:{id:row.id},data:{status:'FAILED',lastErrorCode:'CW_ATTEMPTS_EXHAUSTED'}});return null;}
     const changed=await tx.integrationJob.updateMany({where:{id:row.id,status:row.status,attemptCount:row.attemptCount},data:{status:'PROCESSING',claimedAt:now,claimedBy:workerId,leaseExpiresAt:new Date(now.getTime()+120000),requestStartedAt:null,attemptCount:{increment:1}}});
@@ -38,7 +39,7 @@ export async function claimIntegrationJob(workerId:string,now=new Date()) {
     return {...row,attemptCount:row.attemptCount+1,claimedBy:workerId};
   });
 }
-export async function processIntegrationJob(job:NonNullable<Awaited<ReturnType<typeof claimIntegrationJob>>>) {
+export async function processIntegrationJob(job:NonNullable<Awaited<ReturnType<typeof claimIntegrationJob>>>,supervised?:{approval:DispatchApproval;payload:unknown}) {
   let transmitted=false,httpStatus:number|undefined,transmissionStarted:number|undefined;
   const start=Date.now();
   const finish=async(status:string,errorCode:string|null=null,retryAfter=0,external?:{id:string;status:string;updatedAt:Date})=>operationalTransaction(async tx=>{
@@ -53,16 +54,18 @@ export async function processIntegrationJob(job:NonNullable<Awaited<ReturnType<t
   try{
     const {config,connection}=await activeBusinessConnection('orders');
     const link=await db().integrationOrder.findUniqueOrThrow({where:{id:job.integrationOrderId},include:{order:true}});
-    if(connection.id!==job.connectionId||connection.syncPaused||link.merchantReference!==connection.externalStoreId||!orderSyncConfigured()){await finish('RETRY_SCHEDULED','CW_SYNC_PAUSED');return;}
+    if(!supervised&&link.order.source===HOMOLOGATION_SOURCE){await finish('REQUIRES_REVIEW','CW_SUPERVISED_ONLY');return;}
+    if(connection.id!==job.connectionId||link.merchantReference!==connection.externalStoreId||!supervised&&(connection.syncPaused||!orderSyncConfigured())){await finish('RETRY_SCHEDULED','CW_SYNC_PAUSED');return;}
     if(job.eventType==='CREATE'&&link.externalOrderId){await finish('SENT');return;}
     if(job.eventType==='CREATE'&&link.order.status==='cancelled'){await finish('CANCELLED');return;}
-    const payload=job.eventType==='CREATE'?await buildExternalOrder(link.id):null;
-    if(job.eventType!=='CREATE'&&(job.eventType!=='CANCEL'||!link.externalOrderId||link.order.status!=='cancelled'))throw new CardapioWebError('CW_OPERATION_INELIGIBLE',409,'Operação precisa de revisão administrativa.');
+    const payload=job.eventType==='CREATE'?await buildExternalOrder(link.id):supervised?.payload||null;
+    if(job.eventType!=='CREATE'&&(job.eventType!=='CANCEL'||!link.externalOrderId||!supervised&&link.order.status!=='cancelled'))throw new CardapioWebError('CW_OPERATION_INELIGIBLE',409,'Operação precisa de revisão administrativa.');
     const token=await getValidAccessToken();
     const marked=await operationalTransaction(async tx=>{
       const current=await tx.integrationConnection.findUniqueOrThrow({where:{id:connection.id}});
       const currentOrder=await tx.order.findUniqueOrThrow({where:{id:link.orderId}});
-      if(!current.enabled||current.syncPaused||current.externalStoreId!==link.merchantReference||job.eventType==='CREATE'&&currentOrder.status==='cancelled')return false;
+      if(supervised)await verifyDispatch(tx,link.id,supervised.approval,payload);
+      if(!current.enabled||!supervised&&current.syncPaused||current.externalStoreId!==link.merchantReference||job.eventType==='CREATE'&&currentOrder.status==='cancelled')return false;
       const result=await tx.integrationJob.updateMany({where:{id:job.id,status:'PROCESSING',claimedBy:job.claimedBy,leaseExpiresAt:{gt:new Date()}},data:{requestStartedAt:new Date(),leaseExpiresAt:new Date(Date.now()+120000)}});
       if(result.count&&payload)await tx.integrationOrder.update({where:{id:link.id},data:{requestHash:createHash('sha256').update(JSON.stringify(payload)).digest('hex')}});
       if(result.count)await tx.integrationJobAttempt.update({where:{jobId_attempt:{jobId:job.id,attempt:job.attemptCount}},data:{requestStartedAt:new Date()}});

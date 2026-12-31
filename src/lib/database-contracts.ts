@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { normalize } from './format';
 
-export const orderSources = ['UNKNOWN', 'WEBSITE', 'WHATSAPP', 'PHONE', 'COUNTER', 'OTHER'] as const;
+export const orderSources = ['UNKNOWN', 'WEBSITE', 'WHATSAPP', 'PHONE', 'COUNTER', 'OTHER', 'CW_HOMOLOGATION'] as const;
 export const paymentStatuses = ['UNKNOWN', 'PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED'] as const;
 export const printJobStatuses = ['PENDING', 'PROCESSING', 'DISPATCHED', 'CONFIRMED', 'FAILED', 'UNKNOWN', 'CANCELLED'] as const;
 export const normalizeLocality = (value: string) => normalize(value).trim().replace(/\s+/g, ' ');

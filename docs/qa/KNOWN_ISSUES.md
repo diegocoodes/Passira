@@ -1,11 +1,11 @@
 # Pendências conhecidas
 
-- Credenciais e aprovação CW ainda não liberadas. OAuth, catálogo, pedido, eventos e cancelamento precisam de homologação real.
+- OAuth Sandbox, teste de conexão, consulta de catálogo e vínculos Coca/CASH foram confirmados pelo operador. Pedido, eventos, cancelamento e recuperação ainda precisam de homologação real. O token de webhook exposto deve ser renovado antes da ativação.
 - Não há confirmação documental de idempotência da criação externa. UNKNOWN bloqueia retry automático; polling limitado sem correspondência mantém contingência.
 - Entrega exige coordenadas reais ausentes no checkout atual. Administrador precisa conferir contexto antes do envio; não há geocodificador.
 - Combos, promoções/horários externos, cálculo não SUM e opções fracionadas por sabor são bloqueados por segurança. Validar representação comercial com o fornecedor.
 - Catálogos muito grandes usam seletor externo completo do snapshot; avaliar busca remota/virtualização na homologação.
-- PostgreSQL 16/MySQL 8.4: migrations e 24 testes de sistema por conector aprovados no CI descartável. Não equivale à homologação completa do pipeline CW ou das versões finais da hospedagem.
+- PostgreSQL 16, MySQL 8.4 e MariaDB 11.4: migrations, 24 testes de sistema e 27 de homologação por conector aprovados no CI 52983821522. Os relatórios e a página administrativa também responderam 200 no MariaDB remoto 12.3.4 do Sandbox isolado. Não equivale ao envio/recebimento real de pedidos CW.
 - Scheduler da hospedagem não instalado. Endpoint autenticado e comando Node estão prontos, exigem configuração posterior.
 - Retenção proposta documentada, sem limpeza automática ou exclusão executada.
 - Dados históricos sem pagamento/data/categoria não são reconstruídos. Métricas mostram desconhecidos ou ficam fora do recorte correspondente.

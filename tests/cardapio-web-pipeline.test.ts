@@ -58,6 +58,7 @@ async function order(overrides:Record<string,unknown>={}){
 }
 async function accepted(overrides:Record<string,unknown>={}){const row=await order(overrides);await root(()=>changeStatus(row.id,'received','accepted'));return db().integrationOrder.findFirstOrThrow({where:{orderId:row.id}});}
 async function setupCatalog(){await root(refreshCatalog);await root(()=>saveMapping({kind:'PRODUCT',localKey:'test-price',externalId:'100',revision:0}));for(const [localKey,externalId]of [['PIX',1],['CASH',2],['CREDIT',3],['DEBIT',4]] as const)await root(()=>saveMapping({kind:'PAYMENT',localKey,externalId,brandId:null,revision:0}));}
+async function markHomologation(id:string){const row=await db().integrationOrder.findUniqueOrThrow({where:{id}});await db().order.update({where:{id:row.orderId},data:{source:'CW_HOMOLOGATION'}});await db().catalogSetting.upsert({where:{id:'cw-hom-order:'+id},create:{id:'cw-hom-order:'+id,data:{connectionId:row.connectionId,orderId:row.orderId}},update:{}});}
 const event=(status='confirmed',id=randomUUID(),at=new Date())=>({event_id:id,event_type:'ORDER_STATUS_UPDATED',merchant_id:123,order_id:900,order_status:status,created_at:at.toISOString()});
 const request=(body:unknown,token='test-only-webhook-token',headers:Record<string,string>={})=>new Request('https://registration.example/api/webhooks/cardapio-web',{method:'POST',headers:{'content-type':'application/json','x-webhook-token':token,...headers},body:JSON.stringify(body)});
 before(async()=>{
@@ -116,7 +117,7 @@ test('webhooks authenticate, persist once, reject wrong merchant, and do not imp
   assert.equal((await webhookRoute(request({...ev,order_status:'canceled'}))).status,409);await processWebhooksBatch();assert.equal(await db().order.count(),0);assert.equal((await db().integrationWebhookEvent.findFirstOrThrow()).status,'UNRELATED');
 });
 test('valid events update only linked orders, ignore late status and preserve terminal/payment states',async t=>{
-  provider(t);await setupCatalog();const link=await accepted();await runIntegrationWorker();const now=new Date(Date.now()+1000);
+  provider(t);await setupCatalog();const link=await accepted();await runIntegrationWorker();await markHomologation(link.id);const now=new Date(Date.now()+1000);
   assert.equal((await webhookRoute(request(event('confirmed',randomUUID(),now)))).status,200);await processWebhooksBatch();assert.equal((await db().order.findUniqueOrThrow({where:{id:link.orderId}})).status,'preparing');
   await webhookRoute(request(event('closed',randomUUID(),new Date(now.getTime()+2000))));await processWebhooksBatch();await webhookRoute(request(event('ready',randomUUID(),new Date(now.getTime()+1000))));await processWebhooksBatch();
   const stored=await db().order.findUniqueOrThrow({where:{id:link.orderId}});assert.equal(stored.status,'completed');assert.equal(stored.paymentStatus,'PENDING');
@@ -163,6 +164,7 @@ test('a webhook arriving before the POST response can confirm the existing local
   provider(t,async(url,init)=>{
     if(url.endsWith('/orders')&&init.method==='POST'){
       reference=JSON.parse(String(init.body)).order_id;
+      const pending=await db().integrationOrder.findUniqueOrThrow({where:{integratorOrderId:reference}});await markHomologation(pending.id);
       const response=await webhookRoute(request(event('confirmed',randomUUID(),new Date(Date.now()+1000))));assert.equal(response.status,200);await processWebhooksBatch();return Response.json(created,{status:201});
     }return undefined;
   });

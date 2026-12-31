@@ -28,6 +28,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --config playwright.cardapio-web.config.ts
+      - run: npx playwright test --config playwright.cardapio-web-homologation.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -54,6 +55,14 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h localhost -pdisposable-ci-password"
           --health-interval 10s --health-timeout 5s --health-retries 15
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: disposable-ci-password
+        ports: ['3307:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,3 +80,25 @@ jobs:
         env:
           TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql?cachingRsaPublicKey=${{ runner.temp }}/cw-mysql-public.pem
           CARDAPIO_WEB_ENABLED: 'false'
+      - run: npx tsx --test tests/cardapio-web-homologation.test.ts
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres:disposable-ci-password@127.0.0.1:5432/postgres
+      - run: npx tsx --test tests/cardapio-web-homologation.test.ts
+        env:
+          TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql?cachingRsaPublicKey=${{ runner.temp }}/cw-mysql-public.pem
+      - run: npm run test:system
+        env:
+          TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3307/mysql
+      - run: npx tsx --test tests/cardapio-web-homologation.test.ts
+        env:
+          TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3307/mysql
+      - name: Prepare disposable Hostinger build database
+        run: docker exec "${{ job.services.mariadb.id }}" mariadb -uroot -pdisposable-ci-password -e 'CREATE DATABASE passira_hostinger_ci;'
+      - run: npm run build:hostinger
+        env:
+          NODE_ENV: production
+          DATABASE_URL: mysql://root:disposable-ci-password@127.0.0.1:3307/passira_hostinger_ci
+          ADMIN_EMAIL: hostinger-ci@example.test
+          ADMIN_PASSWORD: disposable-hostinger-ci-password
+          CARDAPIO_WEB_ENABLED: 'false'
+          NEXT_TELEMETRY_DISABLED: '1'
