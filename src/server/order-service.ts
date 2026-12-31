@@ -1,3 +1,4 @@
+import { operationalOrderWhere } from '@/lib/order-scope';
 import { json } from './catalog';
 import { enqueueIntegrationOrder, cancelIntegrationOrder } from './integrations/cardapio-web/queue/outbox';
 import { admissionDecision, assertAcceptanceCapacity } from './admission';
@@ -115,13 +116,13 @@ async function persistOrder(payload: z.infer<typeof orderSchema> | ManualOrderIn
 export async function customerOrders(accountId: string, before?: number) {
   if (!accountId) throw new HttpError(401, 'Entre na sua conta para ver seus pedidos.');
   if (before !== undefined && (!Number.isSafeInteger(before) || before < 1 || before > 2147483647)) throw new HttpError(400, 'Página de pedidos inválida.');
-  const rows = await db().order.findMany({ where: { accountId, ...(before ? { id: { lt: before } } : {}) }, orderBy: { id: 'desc' }, take: 21, include: includeOrder });
+  const rows = await db().order.findMany({ where: { ...operationalOrderWhere(), accountId, ...(before ? { id: { lt: before } } : {}) }, orderBy: { id: 'desc' }, take: 21, include: includeOrder });
   return { orders: rows.slice(0, 20).map(presentOrder), nextCursor: rows.length > 20 ? rows[19].id : null };
 }
 export async function customerOrder(accountId: string, number: number) {
   if (!accountId) throw new HttpError(401, 'Entre na sua conta para ver seu pedido.');
   if (!Number.isSafeInteger(number) || number < 1 || number > 2147483647) throw new HttpError(404, 'Pedido não encontrado.');
-  const order = await db().order.findFirst({ where: { id: number, accountId }, include: includeOrder });
+  const order = await db().order.findFirst({ where: { id: number, accountId, ...operationalOrderWhere() }, include: includeOrder });
   if (!order) throw new HttpError(404, 'Pedido não encontrado.');
   return presentOrder(order);
 }
@@ -145,7 +146,7 @@ export async function changeStatus(id: number, expected: OrderStatus, status: Or
   return operationalTransaction(async tx => {
     await lockOperation(tx);
     await assertCurrentPermission(authorized, permission, tx);
-    const order = await tx.order.findUnique({ where: { id } });
+    const order = await tx.order.findFirst({ where: { id, ...operationalOrderWhere() } });
     if (!order) throw new HttpError(404, 'Pedido não encontrado.');
     if (order.status !== expected || (expectedVersion !== undefined && order.version !== expectedVersion)) throw new HttpError(409, 'O pedido mudou. Atualize o painel.');
     if (!nextStatuses(expected, order.fulfillment as Fulfillment).includes(status)) throw new HttpError(400, 'Essa mudança de etapa não é permitida.');

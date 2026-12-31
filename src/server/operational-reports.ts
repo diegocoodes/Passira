@@ -1,6 +1,7 @@
 import { operationalAnalytics } from './reporting-sql';
 import { z } from 'zod';
-import { localDateSchema, orderSources } from '@/lib/database-contracts';
+import { localDateSchema } from '@/lib/database-contracts';
+import { operationalOrderSources, operationalSourceWhere } from '@/lib/order-scope';
 import { todayInRecife, dayBounds } from '@/lib/order-status';
 import { writeCsv } from '@/lib/csv';
 import { db } from './db';
@@ -8,11 +9,11 @@ import { requirePermission, hasPermission } from './authorization';
 import { listStaffOrders } from './staff-orders';
 import { HttpError } from './auth';
 
-const rangeSchema = z.object({ from: localDateSchema.default(todayInRecife), to: localDateSchema.default(todayInRecife), source: z.enum(['', ...orderSources]).default('') });
+const rangeSchema = z.object({ from: localDateSchema.default(todayInRecife), to: localDateSchema.default(todayInRecife), source: z.enum(['', ...operationalOrderSources]).default('') });
 function range(input: unknown) {
   const filters = rangeSchema.parse(input), start = dayBounds(filters.from).start, end = dayBounds(filters.to).end;
   if (end <= start || end.getTime() - start.getTime() > 93 * 86400000) throw new HttpError(400, 'Escolha um período de até 93 dias, em ordem crescente.');
-  return { ...filters, time: { gte: start, lt: end }, sourceWhere: filters.source ? { source: filters.source } : {} };
+  return { ...filters, time: { gte: start, lt: end }, sourceWhere: operationalSourceWhere(filters.source) };
 }
 export async function operationalMetrics(input: unknown = {}) {
   const actor = await requirePermission('dashboard.view'), filters = range(input);

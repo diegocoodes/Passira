@@ -6,6 +6,7 @@ import { HttpError } from './auth';
 import { presentOrder } from './order-service';
 import { recordLog } from './system-logs';
 import type { Product, Price } from '@/data/types';
+import { operationalOrderWhere } from '@/lib/order-scope';
 
 const pageSchema = z.coerce.number().int().min(1).max(100000).default(1);
 function boundsFor(day: string) {
@@ -14,12 +15,12 @@ function boundsFor(day: string) {
 export async function readOverview(day = todayInRecife()) {
   const actor = await requirePermission('dashboard.view');
   const bounds = boundsFor(day), financial = hasPermission(actor, 'finance.view');
-  const completedWhere = { status: 'completed', completedAt: { gte: bounds.start, lt: bounds.end } };
+  const completedWhere = { ...operationalOrderWhere(), status: 'completed', completedAt: { gte: bounds.start, lt: bounds.end } };
   const [received, completed, cancelled, active, ranking] = await Promise.all([
-    db().order.count({ where: { createdAt: { gte: bounds.start, lt: bounds.end } } }),
+    db().order.count({ where: { ...operationalOrderWhere(), createdAt: { gte: bounds.start, lt: bounds.end } } }),
     db().order.count({ where: completedWhere }),
-    db().order.count({ where: { status: 'cancelled', OR: [{ cancelledAt: { gte: bounds.start, lt: bounds.end } }, { cancelledAt: null, createdAt: { gte: bounds.start, lt: bounds.end } }] } }),
-    db().order.count({ where: { status: { notIn: ['completed', 'cancelled'] } } }),
+    db().order.count({ where: { ...operationalOrderWhere(), status: 'cancelled', OR: [{ cancelledAt: { gte: bounds.start, lt: bounds.end } }, { cancelledAt: null, createdAt: { gte: bounds.start, lt: bounds.end } }] } }),
+    db().order.count({ where: { ...operationalOrderWhere(), status: { notIn: ['completed', 'cancelled'] } } }),
     db().orderItem.groupBy({ by: ['productId', 'title', 'unitCents'], where: { order: completedWhere }, _sum: { quantity: true } }),
   ]);
   const products = new Map<string, { id: string; name: string; quantity: number; revenue: number }>();
@@ -30,7 +31,7 @@ export async function readOverview(day = todayInRecife()) {
   }
   let finance = null;
   if (financial) {
-    const registeredWhere={createdAt:{gte:bounds.start,lt:bounds.end},status:{not:'cancelled'}};
+    const registeredWhere={...operationalOrderWhere(),createdAt:{gte:bounds.start,lt:bounds.end},status:{not:'cancelled'}};
     const [registered,confirmed,receivable]=await Promise.all([db().order.aggregate({where:registeredWhere,_sum:{totalCents:true}}),db().order.aggregate({where:{...registeredWhere,paymentStatus:'PAID'},_sum:{totalCents:true}}),db().order.aggregate({where:{...registeredWhere,paymentStatus:'PENDING'},_sum:{totalCents:true}})]);
     const [sales, expenses, items] = await Promise.all([
       db().order.aggregate({ where: completedWhere, _sum: { subtotalCents: true, deliveryCents: true } }),
@@ -62,7 +63,7 @@ export async function listLegacyOrders(input: unknown = {}) {
   await requirePermission('finance.view');
   const filters = z.object({ mode: z.enum(['active', 'history']).default('active'), day: z.string().default(todayInRecife), page: pageSchema }).parse(input);
   const bounds = boundsFor(filters.day);
-  const where = filters.mode === 'active' ? { status: { notIn: ['completed', 'cancelled'] } } : { OR: [{ createdAt: { gte: bounds.start, lt: bounds.end } }, { completedAt: { gte: bounds.start, lt: bounds.end } }] };
+  const where = { ...operationalOrderWhere(), ...(filters.mode === 'active' ? { status: { notIn: ['completed', 'cancelled'] } } : { OR: [{ createdAt: { gte: bounds.start, lt: bounds.end } }, { completedAt: { gte: bounds.start, lt: bounds.end } }] }) };
   const [orders, total] = await Promise.all([
     db().order.findMany({ where, take: 20, skip: (filters.page - 1) * 20, orderBy: { id: filters.mode === 'active' ? 'asc' : 'desc' }, include: { items: true, events: { orderBy: { createdAt: 'asc' } } } }),
     db().order.count({ where }),

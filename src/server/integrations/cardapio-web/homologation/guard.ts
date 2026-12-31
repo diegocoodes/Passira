@@ -9,7 +9,8 @@ import { CardapioWebError } from '../errors';
 import { prepareOrderQuote } from '@/server/quote-order';
 import { itemSchema } from '@/lib/order-contracts';
 
-export const HOMOLOGATION_SOURCE = 'CW_HOMOLOGATION';
+import { HOMOLOGATION_SOURCE } from '@/lib/order-scope';
+export { HOMOLOGATION_SOURCE };
 export const HOMOLOGATION_MERCHANT = '13042';
 export const configKey = (connectionId:string) => `cw-hom-config:${connectionId}`;
 export const markerKey = (linkId:string) => `cw-hom-order:${linkId}`;

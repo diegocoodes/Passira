@@ -80,16 +80,16 @@ jobs:
         env:
           TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql?cachingRsaPublicKey=${{ runner.temp }}/cw-mysql-public.pem
           CARDAPIO_WEB_ENABLED: 'false'
-      - run: npx tsx --test tests/cardapio-web-homologation.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/cardapio-web-homologation.test.ts tests/cw-operational-isolation.test.ts
         env:
           TEST_POSTGRES_URL: postgresql://postgres:disposable-ci-password@127.0.0.1:5432/postgres
-      - run: npx tsx --test tests/cardapio-web-homologation.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/cardapio-web-homologation.test.ts tests/cw-operational-isolation.test.ts
         env:
           TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3306/mysql?cachingRsaPublicKey=${{ runner.temp }}/cw-mysql-public.pem
       - run: npm run test:system
         env:
           TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3307/mysql
-      - run: npx tsx --test tests/cardapio-web-homologation.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/cardapio-web-homologation.test.ts tests/cw-operational-isolation.test.ts
         env:
           TEST_MYSQL_URL: mysql://root:disposable-ci-password@127.0.0.1:3307/mysql
       - name: Prepare disposable Hostinger build database
