@@ -8,9 +8,12 @@ import { db } from './db';
 import { HttpError } from './auth';
 
 export type QuoteInput = { items: CartItem[]; fulfillment: Fulfillment; customer: Pick<Customer, 'neighborhood'> };
-export async function prepareOrderQuote(input: QuoteInput, date = new Date(), tx: Prisma.TransactionClient = db()) {
+// Internal overlays are supplied only by trusted server services, never request JSON.
+export async function prepareOrderQuote(input: QuoteInput, date = new Date(), tx: Prisma.TransactionClient = db(), deliveryOverlay?: NonNullable<import('@/data/types').Catalog['deliveryZones']>) {
   if (new Set(input.items.map(item => item.id)).size !== input.items.length) throw new HttpError(400, 'Há itens duplicados no pedido.');
-  const catalog = await getCatalog(tx), menu = createMenu(catalog), { productById } = indexCatalog(catalog);
+  const stored = await getCatalog(tx);
+  const catalog = deliveryOverlay ? {...stored, deliveryZones: deliveryOverlay, deliveryRegions: []} : stored;
+  const menu = createMenu(catalog), { productById } = indexCatalog(catalog);
   const totals = menu.cartTotals(input.items, input.fulfillment, input.customer.neighborhood, date);
   if (totals.hasErrors) throw new HttpError(400, totals.rows.find(row => row.error)?.error || 'Revise os itens do pedido.');
   if (totals.total === null || totals.fee === null) throw new HttpError(400, totals.deliveryError || 'A taxa de entrega não está definida para este bairro.');
@@ -32,7 +35,7 @@ export async function prepareOrderQuote(input: QuoteInput, date = new Date(), tx
   };
   const zone = input.fulfillment === 'delivery' ? catalog.deliveryZones?.find(z => normalize(`${z.neighborhood}, ${z.city}, ${z.state}`) === normalize(input.customer.neighborhood) || normalize(z.neighborhood) === normalize(input.customer.neighborhood)) : null;
   return {
-    subtotalCents: totals.subtotal, deliveryCents: totals.fee, totalCents: totals.total, deliveryZoneId: zone?.id ?? null,
+    subtotalCents: totals.subtotal, deliveryCents: totals.fee, totalCents: totals.total, deliveryZoneId: deliveryOverlay ? null : zone?.id ?? null,
     estimatedMinutes:input.fulfillment==='delivery'?zone?.estimatedMinutes??null:settings?.estimatedPreparationMinutes??null,
     items: totals.rows.map(row => ({ productId: row.item.productId, title: productById[row.item.productId].name, quantity: row.item.quantity, categoryId: productById[row.item.productId].categoryId, categoryName: catalog.categories.find(c=>c.id===productById[row.item.productId].categoryId)?.name||null, configuration: json(row.item), details: json(menu.itemDetails(row.item)), unitCents: row.cents!, unitCostCents: costOf(row.item) })),
   };

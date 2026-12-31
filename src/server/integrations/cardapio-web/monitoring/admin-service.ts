@@ -67,9 +67,10 @@ export async function integrationOperation(input:unknown) {
     return operationalTransaction(async tx=>{await assertIntegrationActor(actor,tx);const changed=await tx.integrationWebhookEvent.updateMany({where:{id:command.id,connectionId:connection.id,status:{in:['FAILED','UNRELATED']}},data:{status:'PENDING',availableAt:new Date(),attemptCount:0,lastErrorCode:null}});
     if(!changed.count)throw new CardapioWebError('CW_EVENT_INELIGIBLE',409,'Evento não elegível para reprocessamento.');await audit(tx,'CW_WEBHOOK_RETRY_REQUESTED',command.id);return {scheduled:true};});
   }
-  const link=await db().integrationOrder.findFirst({where:{id:command.id,connectionId:connection.id},include:{jobs:true,order:{select:{status:true}}}});
+  const link=await db().integrationOrder.findFirst({where:{id:command.id,connectionId:connection.id},include:{jobs:true,order:{select:{status:true,source:true}}}});
   if(!link)throw new CardapioWebError('CW_ORDER_NOT_FOUND',404,'Pedido integrado não encontrado neste ambiente.');
   if(command.action==='reconcile')return reconcileOrder(link.id);
+  if(link.order.source==='CW_HOMOLOGATION')throw new CardapioWebError('CW_SUPERVISED_ONLY',409,'Use exclusivamente a seção Homologação para este pedido.');
   if(command.action==='deliveryContext'){
     if(link.externalOrderId||link.jobs.some(j=>['UNKNOWN','PROCESSING','SENT','CONFIRMED'].includes(j.status)))throw new CardapioWebError('CW_ORDER_LOCKED',409,'Os dados não podem mudar durante ou após um envio.');
     return operationalTransaction(async tx=>{

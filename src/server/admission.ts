@@ -36,7 +36,7 @@ export async function readStoreStatus(tx: Prisma.TransactionClient = db(), now =
     readHours(tx), readAutomation(tx), tx.storePause.findFirst({ where: activePauseWhere(now), orderBy: [{ startedAt: 'desc' }, { id: 'desc' }] }),
   ]);
   const open = storeOpen(now, hours);
-  const capacityReached = config.orderLimitEnabled && await tx.order.count({ where: { status: { in: capacityStatuses } } }) >= config.maxConcurrentOrders!;
+  const capacityReached = config.orderLimitEnabled && await tx.order.count({ where: { source: { not: 'CW_HOMOLOGATION' }, status: { in: capacityStatuses } } }) >= config.maxConcurrentOrders!;
   return {
     open: open && !pause && !(capacityReached && config.overflowPolicy === 'REJECT'),
     paused: !!pause, capacityReached,
@@ -53,7 +53,7 @@ export async function admissionDecision(tx: Prisma.TransactionClient, now: Date,
 }
 export async function assertAcceptanceCapacity(tx: Prisma.TransactionClient) {
   const config = await readAutomation(tx);
-  if (config.orderLimitEnabled && config.overflowPolicy !== 'ACCEPT' && await tx.order.count({ where: { status: { in: capacityStatuses } } }) >= config.maxConcurrentOrders!) {
+  if (config.orderLimitEnabled && config.overflowPolicy !== 'ACCEPT' && await tx.order.count({ where: { source: { not: 'CW_HOMOLOGATION' }, status: { in: capacityStatuses } } }) >= config.maxConcurrentOrders!) {
     throw new HttpError(409, 'O limite de pedidos simultâneos foi atingido. Aguarde uma conclusão antes de aceitar.');
   }
 }

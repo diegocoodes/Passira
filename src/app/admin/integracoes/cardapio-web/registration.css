@@ -31,3 +31,11 @@
 .cw-empty { padding: 20px; background: var(--surface); border: 1px solid var(--line); }
 .cw-operations h3,.cw-operations h4 { font-family: var(--display); font-weight: 700; }
 @media(max-width:650px) { .cw-mapping-head { display: none; } .cw-mapping-row { grid-template-columns: minmax(0,1fr); gap: 12px; } .cw-actions .button { max-width: 100%; white-space: normal; } }
+.cw-hom-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 16px; }
+.cw-homologation label { display: grid; gap: 6px; min-width: 0; }
+.cw-homologation input,.cw-homologation select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); color: var(--ink); font: inherit; }
+.cw-homologation input:focus-visible,.cw-homologation select:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.cw-homologation input[type=checkbox] { width: 20px; min-height: 20px; }
+.cw-homologation pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 520px; overflow: auto; padding: 16px; background: var(--surface); }
+.cw-homologation fieldset { min-width: 0; }
+.cw-confirmation { border: 2px solid var(--green); padding: 16px; }

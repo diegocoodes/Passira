@@ -10,7 +10,7 @@ export function sqlColumn(name:string){
 export const sqlTable=sqlColumn;
 function dateColumn(name:string){const c=sqlColumn(name);return connector()==='sqlite'?Prisma.sql`(CASE WHEN typeof(${c}) IN ('integer','real') THEN ${c} ELSE ROUND((julianday(${c})-2440587.5)*86400000) END)`:c;}
 export function reportTime(name:string,from:string,to:string){const a=dayBounds(from).start,b=dayBounds(to).end;return Prisma.sql`${dateColumn(name)}>=${connector()==='sqlite'?a.getTime():a} AND ${dateColumn(name)}<${connector()==='sqlite'?b.getTime():b}`;}
-export const reportSource=(source:string)=>source?Prisma.sql`AND ${sqlColumn('o.source')}=${source}`:Prisma.empty;
+export const reportSource=(source:string)=>source?Prisma.sql`AND ${sqlColumn('o.source')}=${source}`:Prisma.sql`AND ${sqlColumn('o.source')}<>${'CW_HOMOLOGATION'}`;
 export function customerField(field:'name'|'phone'|'neighborhood'){
   const c=sqlColumn('o.customer');return connector()==='postgresql'?Prisma.sql`(${c}->>${field})`:connector()==='mysql'?Prisma.sql`JSON_UNQUOTE(JSON_EXTRACT(${c},${'$.'+field}))`:Prisma.sql`json_extract(${c},${'$.'+field})`;
 }
@@ -20,7 +20,7 @@ function duration(a:string,b:string){const start=dateColumn(a),end=dateColumn(b)
 function period(name:string,hour=false){const c=dateColumn(name);return connector()==='mysql'?Prisma.sql`DATE_FORMAT(DATE_SUB(${c},INTERVAL 3 HOUR),${hour?'%H':'%Y-%m-%d'})`:connector()==='postgresql'?Prisma.sql`TO_CHAR((${c} AT TIME ZONE 'UTC' AT TIME ZONE 'America/Recife'),${hour?'HH24':'YYYY-MM-DD'})`:Prisma.sql`strftime(${hour?'%H':'%Y-%m-%d'},${c}/1000,'unixepoch','-3 hours')`;}
 type Group={key:string|null;name?:string|null;count:number|bigint;cents?:number|bigint|null};
 export async function operationalAnalytics(f:{from:string;to:string;source:string},canFinance:boolean){
-  const {from,to,source}=f,time={gte:dayBounds(from).start,lt:dayBounds(to).end},sw=source?{source}:{},base=reportSource(source),o=sqlTable('Order'),i=sqlTable('OrderItem');
+  const {from,to,source}=f,time={gte:dayBounds(from).start,lt:dayBounds(to).end},sw=source?{source}:{source:{not:'CW_HOMOLOGATION'}},base=reportSource(source),o=sqlTable('Order'),i=sqlTable('OrderItem');
   const completed=Prisma.sql`${sqlColumn('o.status')}='completed' AND ${reportTime('o.completedAt',from,to)} ${base}`;
   const [received,completedCount,cancelled,active,undatedCancellations,sources,states,durations,daily,hourly,products,categories,neighborhoods,payments,cancelledEntries]=await Promise.all([
     db().order.count({where:{createdAt:time,...sw}}),db().order.count({where:{completedAt:time,status:'completed',...sw}}),db().order.count({where:{cancelledAt:time,status:'cancelled',...sw}}),db().order.count({where:{status:{notIn:['completed','cancelled']},...sw}}),db().order.count({where:{status:'cancelled',cancelledAt:null,...sw}}),

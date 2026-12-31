@@ -6,6 +6,7 @@ import { getCardapioWebRegistration } from '@/server/integrations/cardapio-web/c
 import { readIntegrationStatus } from '@/server/integrations/cardapio-web/connection-service';
 import { CardapioWebPanel } from '@/components/admin/cardapio-web-panel';
 import { CardapioWebOperations } from '@/components/admin/cardapio-web-operations';
+import { CardapioWebHomologation } from '@/components/admin/cardapio-web-homologation';
 import './registration.css';
 
 export const metadata = { title: 'Cardápio Web | Passira', robots: { index: false, follow: false } };
@@ -27,6 +28,7 @@ export default async function Page() {
     <h2 id="cw-title"><Plug size={24} aria-hidden="true" />Cardápio Web</h2>
     <CardapioWebPanel initial={status} />
     <CardapioWebOperations />
+    <CardapioWebHomologation />
     {registration.error && <p className="form-error" role="alert">{registration.error}</p>}
     {rows && <><h3>URLs para o CW Devs</h3>
       <p>Copie as URLs exatamente como exibidas, incluindo protocolo e barra final. O webhook permanece desativado até configuração segura no servidor.</p>

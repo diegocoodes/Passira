@@ -42,8 +42,8 @@ test('human mapping, persistent dispatch, webhook, reports and private tracking 
   await evidence('integration');
   await page.goto('/admin/');await expect(page.getByRole('heading',{name:'Análise operacional por período',exact:true})).toBeVisible();await expect(page.locator('.report-chart')).toHaveCount(8);await evidence('dashboard');
   await page.goto('/admin/historico/');await page.getByLabel('Número no histórico',{exact:true}).fill(String(order.number));await expect(page.getByRole('button',{name:`Ver detalhes do pedido #${order.number}`,exact:true})).toBeVisible();await evidence('history');
-  await page.goto(`/rastrear-pedido/?numero=${order.number}`);await expect(page.getByText('Acompanhamento finalizado.',{exact:true})).toBeVisible();expect(await page.locator('main').innerText()).not.toContain('Cliente sintético CW');await evidence('tracking');
-  let polls=0;page.on('request',r=>{if(r.url().includes('/api/orders/number/'))polls++;});await page.clock.install();await page.clock.fastForward(31000);expect(polls).toBe(0);expect(errors).toEqual([]);
+  await page.clock.install();await page.goto(`/rastrear-pedido/?numero=${order.number}`);await expect(page.getByText('A equipe aceitou seu pedido. Logo começa o preparo.',{exact:true})).toBeVisible();expect(await page.locator('main').innerText()).not.toContain('Cliente sintético CW');await evidence('tracking');
+  let polls=0;page.on('request',r=>{if(r.url().includes('/api/orders/number/'))polls++;});await page.clock.fastForward(31000);await expect.poll(()=>polls).toBeGreaterThan(0);expect(errors).toEqual([]);
 });
 
 test('public tracking recovers after a network failure and stops after cancellation',async({page})=>{
