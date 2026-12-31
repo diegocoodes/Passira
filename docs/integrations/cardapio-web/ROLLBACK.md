@@ -1,5 +1,7 @@
 # Rollback e contingência
 
+Atualização da validação final: referência remota inicial `d0dcfa6`, PR #4 em `7c0e9e9`. A publicação da PR #4 foi autorizada, mas depende da reconexão do MCP Hostinger Node.js para conferir backup e implantação. Ajustes da branch feat/cw-final-validation-and-release exigem outra aprovação antes de publicar no domínio principal. Não usar a autorização da PR #4 para integrar a PR adicional. Não houve migração de dados nesta rodada; se a publicação autorizada regredir, reverter somente seu código após conferir mudanças posteriores na main, preservando registros e o Sandbox independente. O backup histórico citado abaixo não foi restaurado nem revalidado nesta rodada.
+
 Sem migrations novas nesta entrega. Não executar reset, apagar tokens, excluir pedidos ou restaurar banco automaticamente em falha de aplicação.
 
 Antes de publicar no domínio principal: registrar versão ativa, flags, contagens administrativas, backup de banco/arquivos e teste de recuperação em ambiente isolado. O MCP confirmou snapshots de banco principal, banco Sandbox e arquivos em 31/12/2026 02:46:08 UTC. A presença foi confirmada; restauração não foi executada nem comprovada nesta sessão.

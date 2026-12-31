@@ -1,5 +1,9 @@
 # Relatório de implementação e QA
 
+## Rodada final de homologação CW
+
+Detalhes atuais em [FINAL-HOMOLOGATION](../integrations/cardapio-web/FINAL-HOMOLOGATION.md) e [REAL-TEST-MATRIX](../integrations/cardapio-web/REAL-TEST-MATRIX.md). Testes locais não são declarados homologação externa. A primeira rodada Windows completa teve 251 asserções aprovadas e uma falha de processo no encerramento de cardapio-web-homologation.test.ts; a suíte direcionada anterior passou sem essa falha. O erro nativo não foi escondido nem atribuído definitivamente sem evidência. Os resultados Linux e dos conectores devem ser conferidos no CI da PR adicional. O primeiro Playwright detectou falta de nome acessível exato no seletor novo; foi corrigido antes da repetição. Nenhum pedido real, ativação de webhook ou alteração de banco operacional foi executado.
+
 ## Regressão do isolamento CW, correção ainda não publicada
 
 `tests/cw-operational-isolation.test.ts`: dez testes novos em banco/schema descartável, reproduzindo o cenário sintético 16/17 sem tocar nos registros do servidor. Cobrem dashboard principal e legado, valores registrados/confirmados/a receber, faturamento, custos/lucro, rankings, todas as origens reais, central/cozinha, histórico e CSV paginados, acesso por ID, filtro de origem não sobreponível, ações operacionais, impressão, histórico dedicado completo e capacidade.

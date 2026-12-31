@@ -1,5 +1,13 @@
 # Passira Delivery V1
 
+## Validação final CW em branch independente
+
+Preparada feat/cw-final-validation-and-release sobre o conteúdo revisado da PR #4, enquanto a publicação autorizada desta depende de reconexão do MCP Hostinger Node.js e conferência atual de backups. PR #4 permanece separada das novas alterações; main inicial d0dcfa6, Sandbox independente ac1f001. Não presumir que o CI ou uma prévia Vercel atualiza a aplicação Hostinger.
+
+Melhorias: formulário com múltiplos itens e adicionais pelo cálculo existente, bloqueio de pagamentos/produtos não vinculados e snapshot vencido antes da criação, inspeção sanitizada do pedido selecionado sem escrita, conferência regional de endereço por CEP antes da aprovação final, evidência vinculada ao payload e resumo amigável com JSON expansível. Catálogo público com 192 produtos preservado; pizzas Sandbox não vinculadas por divergência de preço. Sem novas migrations, dependências, alterações de ambiente ativo, tokens ou pedidos reais.
+
+Testes ampliados: quatro composições 1350/4490/4890/6640 centavos, cinco formas/casos de pagamento e troco, 404, endereço divergente, prova expirada/adulterada, resposta inválida, persistência falha após criação externa, dedup/ordem de webhooks e fila desligada. Resultados finais e gates em docs/integrations/cardapio-web/FINAL-HOMOLOGATION.md; testes externos continuam dependentes de dados controlados e aprovação do ID. Token webhook exposto impede ativação real.
+
 ## Correção do isolamento operacional CW, preparada sem deploy
 
 Branch `fix/cw-homologation-operational-isolation`, base publicada d0dcfa6. A família readOverview/listLegacyOrders, usada pelo dashboard principal, não tinha o filtro de origem que já existia no relatório por período. A correção centraliza a exclusão de CW_HOMOLOGATION e a aplica a contagens, finanças, lucro, rankings, histórico/CSV, central/cozinha, acesso operacional por ID, pagamentos e impressão manual. O histórico dedicado de homologação preserva os registros e agora inclui eventos locais e detalhes das tentativas.
