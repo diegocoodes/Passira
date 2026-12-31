@@ -7,7 +7,7 @@ export async function enqueueIntegrationOrder(tx:Prisma.TransactionClient,orderI
   if(!orderSyncConfigured())return;
   const features=integrationFeatures(),environment=process.env.CARDAPIO_WEB_ENVIRONMENT||'sandbox';
   const order=await tx.order.findUniqueOrThrow({where:{id:orderId},select:{source:true,status:true,paymentTiming:true,createdAt:true}});
-  if(order.status!=='accepted'||order.paymentTiming!=='ON_RECEIPT')return;
+  if(order.source==='CW_HOMOLOGATION'||order.status!=='accepted'||order.paymentTiming!=='ON_RECEIPT')return;
   const connections=await tx.integrationConnection.findMany({where:{provider:'CARDAPIO_WEB',environment,clientId:process.env.CARDAPIO_WEB_CLIENT_ID?.trim()||'',enabled:true,status:'CONNECTED',syncPaused:false}});
   for(const connection of connections){
     if(!connection.syncActivatedAt||order.createdAt<connection.syncActivatedAt)continue;

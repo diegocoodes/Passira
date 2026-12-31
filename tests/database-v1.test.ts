@@ -55,12 +55,12 @@ test('expansion artifacts are additive and old schemas are derived from the cano
   for (const root of ['prisma/migrations', 'prisma/mysql/migrations', migrationRoot]) {
     for (const name of readdirSync(root).filter(value => value.startsWith('202612'))) assert.doesNotMatch(readFileSync(`${root}/${name}/migration.sql`, 'utf8'), /\b(?:DROP\s+(?:TABLE|COLUMN)|TRUNCATE|DELETE\s+FROM)\b/i);
   }
-  const canonical = readFileSync('prisma/schema.prisma', 'utf8');
+  const canonical = readFileSync('prisma/schema.prisma', 'utf8').replaceAll('\r\n','\n');
   assert.equal([...canonical.matchAll(/^model /gm)].length, 41);
   for (const provider of ['mysql', 'sqlite']) {
     let expected = canonical.replace('provider = "postgresql"', `provider = "${provider}"`).replace('"../src/generated/prisma"', `"../../src/generated/${provider}"`);
     if (provider === 'sqlite') expected = expected.replace(/ @db\.Text\b/g, '');
-    assert.equal(readFileSync(`prisma/${provider}/schema.prisma`, 'utf8'), '// Generated from prisma/schema.prisma by scripts/generate-prisma.mjs.\n' + expected);
+    assert.equal(readFileSync(`prisma/${provider}/schema.prisma`, 'utf8').replaceAll('\r\n','\n'), '// Generated from prisma/schema.prisma by scripts/generate-prisma.mjs.\n' + expected);
   }
 });
 

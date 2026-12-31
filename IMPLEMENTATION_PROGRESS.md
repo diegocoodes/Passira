@@ -196,3 +196,14 @@ Preparar a etapa 02 com confirmação das regras que afetam o modelo, ambiente i
 Após concluir e validar trabalho futuro, seguir AGENTS.md para commit e push da branch atual, sem incluir arquivos locais, segredos, banco ou alterações alheias à tarefa.
 
 Checkpoint CI: PostgreSQL 16 descartável executou todas as migrations e aprovou os 24 testes de sistema no GitHub. MySQL 8.4 inicialmente bloqueou na autenticação caching_sha2_password antes das migrations. CI agora copia a chave pública conhecida do contêiner via Docker e a fornece pelo parâmetro cachingRsaPublicKey da URL. Não habilita recuperação arbitrária de chave nem muda TLS existente. Teste de configuração e TypeScript aprovados; nova rodada remota 52630356822 concluída com sucesso nos dois jobs. Commits e9fddd6, ea85b29 e 53c4a18 enviados a origin/main. O checkpoint final altera somente documentação.
+
+
+## Homologação final CW, branch isolada, 31/12/2026
+
+Implementados orçamento de entrega privado em centavos, painel Homologação, criação marcada sem impressão, despacho por ID exato com aprovação temporária do payload, CAS/lock e tentativa única, recuperação selecionada, cancelamento e isolamento de eventos Sandbox. Nenhuma migration nova, variável remota ou pedido real alterado. Main permanece em 97eb75e. Regras públicas e os trabalhos locais anteriores foram preservados.
+
+Validações: 27 cenários novos aprovados em SQLite descartável, typecheck, três schemas Prisma e build Next.js aprovados. Playwright existente: 3 aprovados; novo fluxo: 1 aprovado, incluindo 360/390/768/1366/1920. Revisão 21st sem apontamentos. A suíte Windows teve 207 asserções aprovadas e uma falha intermitente de encerramento do processo nativo do pipeline; sua execução isolada posterior aprovou 31 testes, exit 0. A comparação de schemas foi corrigida para aceitar LF/CRLF. CI Linux com PostgreSQL/MySQL/MariaDB e build:hostinger descartável preparado, resultado remoto ainda pendente neste checkpoint. Não confundir provider simulado com homologação real.
+
+Consulta MCP CW somente de leitura confirmou loja 13042, Coca 68223 por 850, quatro pagamentos e bairro 2540, taxa 500, prazo 45. Catálogo externo atual contém três produtos, nenhum importado. Snapshot do backend principal precisa ser atualizado pelo administrador antes de transmitir. Token de webhook exposto precisa ser renovado antes de habilitar recepção. Primeiro pedido aguarda publicação controlada no domínio com OAuth, contato/endereço controlados e aprovação explícita do payload/ID. Não solicitar publicação definitiva no CW Devs.
+
+Detalhamento, checklist e plano: docs/integrations/cardapio-web/HOMOLOGATION-REPORT.md e OPERATION-MANUAL.md.
