@@ -11,8 +11,11 @@ test('administrator prepares and dispatches only a selected synthetic homologati
   await page.reload();const section=page.locator('#cw-homologation');await section.locator(':scope > summary').click();await section.getByRole('button',{name:'Salvar regra de homologação'}).click();
   await expect(section.getByText('salva',{exact:false})).toBeVisible();
   for(const [label,value]of [['Nome do cliente de teste','Cliente Teste Passira'],['Telefone controlado com DDD','81999999999'],['CEP','50761000'],['Endereço','Rua sintética da simulação local'],['Número','1'],['Latitude','-8.06'],['Longitude','-34.94']])await section.getByLabel(label,{exact:true}).fill(value);
-  await section.getByLabel('Produto vinculado',{exact:true}).selectOption('price-2778747');await section.getByRole('button',{name:'Simular orçamento'}).click();
-  await section.getByText('Resultado da última operação',{exact:true}).click();await expect(section.getByRole('status').filter({hasText:'1350'})).toBeVisible();
+  await expect(section.getByLabel('Pagamento no recebimento').locator('option[value="PIX"]')).toBeDisabled();
+  await section.getByLabel('Produto vinculado',{exact:true}).selectOption('price-2778747');
+  await section.getByRole('button',{name:'Adicionar item',exact:true}).click();await expect(section.getByLabel('Produto vinculado',{exact:true})).toHaveCount(2);await section.getByRole('button',{name:'Remover item 2',exact:true}).click();await expect(section.getByLabel('Produto vinculado',{exact:true})).toHaveCount(1);
+  await section.getByRole('button',{name:'Simular orçamento'}).click();
+  await section.getByText('Resultado da última operação',{exact:true}).click();await expect(section.getByRole('status').filter({hasText:'13,50'})).toBeVisible();
   page.once('dialog',dialog=>dialog.accept());await section.getByRole('button',{name:'Criar pedido de homologação'}).click();await expect(section.getByLabel('Identificador exclusivo')).not.toHaveValue('');
   await section.getByRole('button',{name:'Simular payload final'}).click();await expect(section.getByRole('region',{name:'Confirmação de transmissão'})).toContainText('13.5');
   for(const width of [360,390,768,1366,1920]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:`test-results/homologation-${width}.png`,fullPage:true});}

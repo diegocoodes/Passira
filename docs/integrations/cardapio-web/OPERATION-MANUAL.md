@@ -1,5 +1,11 @@
 # Manual da homologação
 
+Para a validação final, consulte [FINAL-HOMOLOGATION](./FINAL-HOMOLOGATION.md), [matriz](./REAL-TEST-MATRIX.md) e [janela de webhooks](./WEBHOOK-VALIDATION.md). As melhorias adicionais só estarão no domínio principal após sua autorização própria. Na nova interface, selecione um ou mais itens vinculados, quantidades e adicionais permitidos. Pagamentos sem vínculo ficam indisponíveis e o servidor também os bloqueia.
+
+Antes de retomar o pedido 17: selecione seu identificador exclusivo e use **Conferir pedido selecionado**, sem clicar em enviar. Confira método persistido, origem, totais, referência, jobs e identificador externo. Depois use **Simular payload final**: a nova verificação compara CEP, rua, bairro, município/UF e coerência regional das coordenadas, e não altera o endereço. Se houver divergência, preserve o pedido e revise os dados controlados. Não editar silenciosamente o snapshot nem criar substituto para contornar UNKNOWN. O centro do CEP não comprova o número ou ponto exato; o responsável deve verificá-los.
+
+Webhooks reais continuam bloqueados pelo token exposto. O worker secret preparado está somente no arquivo local ignorado `.env.cw-worker-secret.local` deste worktree; não está ativo no servidor. Solicite a rotação oficial do webhook_token e cadastre cada variável individualmente na janela aprovada. Não remover a pausa geral: durante essa janela os eventos atualizam o estado externo, e a reconciliação selecionada atualiza o estado local de homologação.
+
 1. Publicar o código na aplicação adequada somente após os gates e a autorização documentados no relatório. Não reconectar o OAuth já existente.
 2. Abrir `/admin/integracoes/cardapio-web`, confirmar Conectado, Sandbox, TESTE - Passira, 13042 e testar a conexão existente.
 3. Manter orders=false, queue=false, webhooks=false e sincronização pausada. Catálogo pode permanecer true.

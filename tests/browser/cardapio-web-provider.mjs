@@ -9,6 +9,7 @@ const merchant=homologation?13042:123;
 const item = {id:homologation?68223:100,name:'Produto externo de teste',external_code:'fixture',price:homologation?8.5:50,status:'ACTIVE',kind:'regular_item',available_for:['delivery','service_desk'],allowed_times:[],option_groups:[],combo_steps:[]};
 globalThis.fetch = async (input, options = {}) => {
   const url = String(input);
+  if(homologation&&url.startsWith('https://brasilapi.com.br/api/cep/v2/'))return Response.json({cep:'50761000',city:'Recife',state:'PE',neighborhood:'San Martin',street:'Rua sintética da simulação local',location:{coordinates:{latitude:-8.06,longitude:-34.94}}});
   if (!url.includes('cardapioweb.com')) return originalFetch(input, options);
   if (!url.startsWith('https://integracao.sandbox.cardapioweb.com/')) throw new Error('Unexpected CW host in test.');
   if (url.endsWith('/token')) return Response.json({ access_token: 'test-browser-access', refresh_token: 'test-browser-refresh',
