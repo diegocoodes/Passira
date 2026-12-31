@@ -131,6 +131,8 @@ test('expired approval, changed item availability and changed current price bloc
 });
 test('cancellation is selected, audited and sent once through the same worker',async t=>{
   const calls=provider(t),a=await created(),p=await preview(a.id);await send(a.id,p);
+  // A later delivery configuration change cannot prevent cancellation of a sent order.
+  await changeRule({deliveryFeeCents:600});
   const data={reason:'Cancelamento controlado de homologação'},cancel=await execute('cancelPreview',data,{id:a.id}) as {approvalHash:string;orderId:number};
   await execute('cancel',data,{id:a.id,approvalHash:cancel.approvalHash,confirmation:`CONFIRMAR ${a.orderId}`});
   await assert.rejects(execute('cancel',data,{id:a.id,approvalHash:cancel.approvalHash,confirmation:`CONFIRMAR ${a.orderId}`}));
