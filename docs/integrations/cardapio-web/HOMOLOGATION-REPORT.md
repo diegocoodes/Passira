@@ -32,6 +32,67 @@ O OAuth está somente no domínio principal e não será copiado para o subdomí
 
 O subdomínio independente deve preservar Basic, cookies exclusivos, banco próprio e preflight build:sandbox. Sua eventual atualização estrutural não comprova o OAuth existente no domínio principal.
 
+## Matriz executiva
+
+| Funcionalidade | Estado anterior | Implementação e arquivos | Testes | Resultado | Pendência e intervenção humana |
+| --- | --- | --- | --- | --- | --- |
+| Entrega | San Martin sem regra pública efetiva | quote-order.ts, homologation/service.ts, regra privada editável e snapshot | Bairro, mínimo, frete grátis, preço e total adulterados | APROVADO LOCALMENTE | Administrador salvar regra publicada |
+| Despacho | Worker escolhia próximo job | homologation/guard.ts e service.ts, queue/worker.ts, ID e hash exatos | Concorrência, repetição, expiração, ambiente/merchant | APROVADO LOCALMENTE | Aprovar payload/ID real |
+| Primeiro pedido | Nenhum transmitido | Mapper/worker existentes reutilizados | 850 + 500 = 1350, CASH PENDING | BLOQUEADO | Dados controlados, deploy principal e aprovação |
+| Webhooks | Implementação existente, desligada | webhooks/processor.ts, guard de origem e identidade | Autenticação, duplicidade, fora de ordem, persistência | APROVADO LOCALMENTE | Renovar token exposto e validar eventos reais |
+| Status | Política geral existente | orders/status-sync.ts, reconciliação supervisionada, telas existentes | Monotonicidade, terminais, modalidade e pagamento | APROVADO LOCALMENTE | Ciclo real com conferência das telas |
+| Cancelamento | Fila genérica deliberada | Payload confirmado e job CANCEL exclusivo | Uma solicitação, motivo, ator e pagamento preservado | APROVADO LOCALMENTE | Cancelamento real e confirmação do estado |
+| Duplicidade | Índices e leases gerais | Hash canônico, fingerprint, marcador, tentativa única | Dois cliques, simultaneidade, UNKNOWN e restart | APROVADO LOCALMENTE | Conferência real na CW |
+| Pagamentos | CASH vinculado, outros identificados | Contratos e mapper preservados | Dinheiro/troco, crédito, débito, Pix sem brand inventado | APROVADO LOCALMENTE | Autorizar outros vínculos/cenários |
+| Segurança | OAuth/RBAC/AES existentes | Revalidação de sessão/permissões, bloqueio de impressão, isolamento de métricas/capacidade | ADMIN, sessão, DTO, hashes, ambiente | APROVADO LOCALMENTE | Revisão da versão publicada e rotação do webhook |
+| Automação QA | Node runner e Playwright existentes | testes homologation, helper de banco e workflow Quality ampliado | SQLite, PostgreSQL, MySQL, MariaDB e build Hostinger descartável | Ver evidências finais de CI | CI configurado não equivale a executado |
+| Testes reais | OAuth, conexão, catálogo e dois vínculos confirmados | Leituras MCP complementares, nenhum POST de pedido | IDs e entrega conferidos | Parcialmente aprovado no Sandbox real | Pedido, eventos e cancelamento pendentes |
+| Deploy | Main 97eb75e, Sandbox f2360ff | Feature separada; atualização Sandbox por cherry-pick seletivo | Perímetro, cookies, banco e flags | Ver checkpoint de publicação | Main exige autorização específica |
+| Homologação | Preparação parcial | Checklist CW-H01 a CW-H17, evidências separadas | Local e real classificados individualmente | BLOQUEADO para aprovação final | Executar matriz real aplicável |
+| Publicação definitiva | Não solicitada | PRODUCTION-CHECKLIST.md, ROLLBACK.md, OPERATION-MANUAL.md | Revisão documental | NÃO EXECUTADO | Aprovação CW, credenciais/loja reais e liberação do responsável |
+
 ## Decisão
+
+Checkpoint concluído:
+
+* 42 arquivos da tarefa, nenhuma alteração nos arquivos de ambiente privados e nenhuma migration nova.
+* Commits funcionais na feature: b96ebcd, 4d66899 e 2461768. O segundo corrige schema/agrupamento PostgreSQL, detectado no primeiro CI; o terceiro permite cancelar pedido enviado mesmo após mudar a regra privada de entrega.
+* [CI final do código](https://github.com/diegocoodes/Passira/actions/runs/52983821522) aprovado: 207 testes da aplicação, 24 testes de sistema em cada um de PostgreSQL/MySQL/MariaDB, 27 testes de homologação em cada um desses conectores e quatro fluxos Playwright. Total de 364 execuções aprovadas, zero falhas finais. Os números incluem repetição da mesma suíte entre conectores.
+* TypeScript, geração/validação dos três clientes/schemas, build Next e build:hostinger com MariaDB descartável aprovados. Perímetro Sandbox: dois testes locais aprovados. Revisão visual/código 21st sem apontamentos; cinco viewports sem overflow.
+* Windows: 207 asserções aprovadas na rodada final local, mas uma falha intermitente do processo nativo do pipeline. Reexecução isolada: 31 aprovados, exit 0. Essa limitação não foi corrigida nem escondida; o CI Linux completo está aprovado.
+* Sandbox independente publicado em ac1f001, branch sandbox, build MCP 01a2cc90-3387-725a-8d8a-e32595f7adec, completed. Atualização por cherry-picks seletivos sobre f2360ff, sem merge da main/sandbox entre si. Cookies, Basic e preflight preservados.
+* Validação administrativa remota: MariaDB 12.3.4, banco exclusivo, 12 migrations aplicadas, zero falhas; pedidos/clientes/jobs/impressoras/conexões CW em zero, OAuth e flags operacionais desligados. Painel, endpoint de homologação e relatórios SQL retornam 200. Sem Basic retorna 401/noindex; cookie __Host seguro preservado. O formulário permanece bloqueado ali pela ausência intencional de OAuth ativo.
+* Aplicação principal preservada em 97eb75e: site e checkout 200, callback vazio 400 CARDAPIO_WEB_INVALID_CALLBACK; catálogo público com 192 produtos, 289 variantes e 18 categorias. Coca local permanece ativa por 850 centavos.
+* [PR de revisão #3](https://github.com/diegocoodes/Passira/pull/3), em rascunho. Nenhum push na main e nenhum pedido externo transmitido nesta tarefa.
+
+### Plano para o domínio principal, aguardando autorização
+
+1. Conferir novamente origin/main e integrar somente a PR #3, preservando alterações posteriores e os trabalhos locais de impressão.
+2. Não alterar variáveis, tokens, callback ou banco. Sem novas migrations; o build existente deve reportar ausência de pendências.
+3. Acompanhar o deploy automático pelo MCP, confirmar o novo SHA e validar site, checkout, callback e painel autenticado quando houver sessão disponível.
+4. Manter API Sandbox, envio automático/fila/webhooks desligados e política pausada. Não iniciar OAuth novamente.
+5. Se houver regressão, reverter somente a mudança de aplicação, preservando dados e registros UNKNOWN. Backup de banco/arquivos disponível em 31/12/2026 02:46:08 UTC; restauração não foi ensaiada nesta sessão.
+6. Risco residual: reinício da aplicação na implantação e novo fluxo administrativo ainda sem ciclo real de pedido. Publicar código não autoriza transmitir pedido.
+
+Depois dessa aprovação, o responsável deve conferir sua conexão existente, atualizar o snapshot, preencher endereço/telefone/coordenadas controlados, criar o pedido e aprovar separadamente o payload final e o ID.
+
+Resumo sanitizado da simulação local executada pelo mapper, sem autorização de transmissão:
+
+```json
+{
+  "simulationOnly": true,
+  "realOrderIdSelected": null,
+  "order_type": "delivery",
+  "customer": { "name": "Cliente Teste Passira", "phone": "[telefone controlado pendente]" },
+  "delivery_address": { "neighborhood": "San Martin", "city": "Recife", "state": "PE", "street": "[endereço controlado pendente]", "postal_code": "[CEP pendente]", "coordinates": "[coordenadas controladas pendentes]" },
+  "observation": "PEDIDO DE HOMOLOGAÇÃO DIEGOCODES",
+  "totals": { "order_amount": 13.5, "delivery_fee": 5, "additional_fee": 0, "discounts": 0 },
+  "items": [{ "item_id": "68223", "quantity": 1, "unit_price": 8.5, "total_price": 8.5, "options": [] }],
+  "payments": [{ "total": 13.5, "payment_method_id": 24721 }],
+  "localPaymentStatus": "PENDING"
+}
+```
+
+Este recorte contém marcadores e metadados de relatório; não é um corpo pronto para POST. O backend gerará os identificadores e o payload integral depois da criação controlada, com dados aprovados. Não existe pedido real selecionado nesta sessão.
 
 **Já podemos clicar em Publicação Pronta para Produção? NÃO.** OAuth e consultas já têm evidência real; criação, estados, webhook, cancelamento e recuperação ainda exigem o ciclo real aprovado. Nenhuma aprovação local é usada como substituta.

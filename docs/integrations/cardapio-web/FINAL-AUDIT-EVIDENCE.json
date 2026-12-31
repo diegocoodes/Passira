@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-31",
+  "scope": "Read-only MCP confirmation; this is not a backend order homologation",
+  "merchantId": 13042,
+  "storeName": "TESTE - Passira",
+  "externalProductCount": 3,
+  "coca": {
+    "id": 68223,
+    "name": "Coca Zero Lata - 350ml",
+    "externalCode": "2169207",
+    "priceCents": 850,
+    "status": "ACTIVE",
+    "availableFor": [
+      "delivery",
+      "service_desk",
+      "table",
+      "internal_table",
+      "view_only"
+    ],
+    "optionGroups": []
+  },
+  "payments": [
+    {
+      "id": 24721,
+      "kind": "money",
+      "brands": []
+    },
+    {
+      "id": 24742,
+      "kind": "credit_card",
+      "brands": []
+    },
+    {
+      "id": 24743,
+      "kind": "debit_card",
+      "brands": []
+    },
+    {
+      "id": 24744,
+      "kind": "pix",
+      "brands": []
+    }
+  ],
+  "delivery": [
+    {
+      "id": 2540,
+      "name": "San Martin",
+      "city": "Recife",
+      "state": "PE",
+      "active": true,
+      "delivers": true,
+      "feeCents": 500,
+      "estimatedMinutes": 45
+    }
+  ],
+  "ci": {
+    "run": "https://github.com/diegocoodes/Passira/actions/runs/52983821522",
+    "commit": "246176898aa2e93f5fbfd3a495312f03353610d5",
+    "conclusion": "success",
+    "applicationTests": 207,
+    "systemTests": {
+      "postgresql": 24,
+      "mysql": 24,
+      "mariadb": 24
+    },
+    "homologationTests": {
+      "postgresql": 27,
+      "mysql": 27,
+      "mariadb": 27
+    },
+    "playwrightTests": 4,
+    "totalExecutions": 364,
+    "migrationsNew": 0
+  },
+  "windows": {
+    "assertionsPassed": 207,
+    "intermittentNativeProcessFailures": 1,
+    "isolatedPipelineRetestPassed": 31,
+    "newHomologationPassed": 27
+  },
+  "main": {
+    "commit": "97eb75e10cb6231eb8af544f7db09cad51e3d3a8",
+    "siteHttp": 200,
+    "checkoutHttp": 200,
+    "emptyCallbackHttp": 400,
+    "emptyCallbackCode": "CARDAPIO_WEB_INVALID_CALLBACK",
+    "administrativeConnectionStatus": "Previously confirmed by operator; no valid main admin session available to agent",
+    "localProducts": 192,
+    "localVariants": 289,
+    "localCategories": 18
+  },
+  "sandbox": {
+    "targetCommit": "ac1f00102db262666f5a901f0ecb53e8aab2a1d3",
+    "deployment": "completed",
+    "before": {
+      "databaseIsolated": true,
+      "migrationsApplied": 12,
+      "orders": 0,
+      "customers": 0,
+      "jobs": 0,
+      "printers": 0,
+      "oauthEnabled": false,
+      "operatingFlagsDisabled": true
+    },
+    "previousValidatedCommit": "694a54d93c2d30983cd13c4c143026ead3111cb7",
+    "buildUuid": "01a2cc90-3387-725a-8d8a-e32595f7adec",
+    "after": {
+      "databaseIsolated": true,
+      "migrationsApplied": 12,
+      "migrationsFailed": 0,
+      "orders": 0,
+      "customers": 0,
+      "accounts": 0,
+      "jobs": 0,
+      "printers": 0,
+      "agents": 0,
+      "connections": 0,
+      "oauthEnabled": false,
+      "operatingFlagsDisabled": true,
+      "panelHttp": 200,
+      "homologationHttp": 200,
+      "homologationSectionPresent": true,
+      "perimeterHttp": 401,
+      "cookieProtected": true,
+      "remoteReportingHttp": 200,
+      "engineVersion": "12.3.4-MariaDB-log"
+    }
+  },
+  "realOrdersTransmittedInThisTask": 0,
+  "productionPublicationReady": false
+}
