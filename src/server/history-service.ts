@@ -3,13 +3,14 @@ import {Prisma} from '@/generated/prisma/client';
 import {db} from './db';
 import {requirePermission} from './authorization';
 import {HttpError} from './auth';
-import {localDateSchema,orderSources,paymentStatuses} from '@/lib/database-contracts';
+import {localDateSchema,paymentStatuses} from '@/lib/database-contracts';
+import {operationalOrderSources} from '@/lib/order-scope';
 import {jobStatuses} from '@/lib/cardapio-web-contracts';
 import {todayInRecife,dayBounds} from '@/lib/order-status';
 import {writeCsv} from '@/lib/csv';
 import {reportTime,reportSource,customerField,sqlPhone,sqlColumn,sqlTable,likeValue} from './reporting-sql';
 
-const schema=z.object({from:localDateSchema.default(todayInRecife),to:localDateSchema.default(todayInRecife),source:z.enum(['',...orderSources]).default(''),status:z.enum(['','received','accepted','preparing','ready','out_for_delivery','completed','cancelled']).default(''),fulfillment:z.enum(['','pickup','delivery']).default(''),number:z.coerce.number().int().positive().max(2147483647).optional(),before:z.coerce.number().int().positive().max(2147483647).optional(),name:z.string().max(100).default(''),phone:z.string().max(30).default(''),neighborhood:z.string().max(100).default(''),paymentStatus:z.enum(['',...paymentStatuses]).default(''),paymentMethod:z.enum(['','CASH','PIX','CREDIT','DEBIT']).default(''),employeeId:z.string().max(100).default(''),integration:z.enum(['','NOT_APPLICABLE',...jobStatuses]).default('')});
+const schema=z.object({from:localDateSchema.default(todayInRecife),to:localDateSchema.default(todayInRecife),source:z.enum(['',...operationalOrderSources]).default(''),status:z.enum(['','received','accepted','preparing','ready','out_for_delivery','completed','cancelled']).default(''),fulfillment:z.enum(['','pickup','delivery']).default(''),number:z.coerce.number().int().positive().max(2147483647).optional(),before:z.coerce.number().int().positive().max(2147483647).optional(),name:z.string().max(100).default(''),phone:z.string().max(30).default(''),neighborhood:z.string().max(100).default(''),paymentStatus:z.enum(['',...paymentStatuses]).default(''),paymentMethod:z.enum(['','CASH','PIX','CREDIT','DEBIT']).default(''),employeeId:z.string().max(100).default(''),integration:z.enum(['','NOT_APPLICABLE',...jobStatuses]).default('')});
 function filters(input:unknown){
   const f=schema.parse(input),period=dayBounds(f.to).end.getTime()-dayBounds(f.from).start.getTime();
   if(period<=0||period>93*86400000)throw new HttpError(400,'Escolha um período de até 93 dias em ordem crescente.');

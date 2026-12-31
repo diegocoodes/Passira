@@ -7,7 +7,7 @@ import type {operationalMetrics} from '@/server/operational-reports';
 import {useAdminResource} from './use-admin-resource';
 import {Notification,LoadingState} from './ui';
 
-export const sourceNames:Record<string,string>={UNKNOWN:'Não informada',WEBSITE:'Site',WHATSAPP:'WhatsApp',PHONE:'Telefone',COUNTER:'Balcão',OTHER:'Outra',CW_HOMOLOGATION:'Homologação CW'};
+export const sourceNames:Record<string,string>={UNKNOWN:'Não informada',WEBSITE:'Site',WHATSAPP:'WhatsApp',PHONE:'Telefone',COUNTER:'Balcão',OTHER:'Outra'};
 export function OperationalDashboard(){
   const [from,setFrom]=useState(todayInRecife),[to,setTo]=useState(todayInRecife),[source,setSource]=useState(''),[preset,setPreset]=useState<keyof typeof reportPresets>('today');
   const resource=useAdminResource<Awaited<ReturnType<typeof operationalMetrics>>>('/api/admin/operational-metrics/?'+new URLSearchParams({from,to,source}),15000),data=resource.data;

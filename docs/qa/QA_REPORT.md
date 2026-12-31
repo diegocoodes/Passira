@@ -1,5 +1,11 @@
 # Relatório de implementação e QA
 
+## Regressão do isolamento CW, correção ainda não publicada
+
+`tests/cw-operational-isolation.test.ts`: dez testes novos em banco/schema descartável, reproduzindo o cenário sintético 16/17 sem tocar nos registros do servidor. Cobrem dashboard principal e legado, valores registrados/confirmados/a receber, faturamento, custos/lucro, rankings, todas as origens reais, central/cozinha, histórico e CSV paginados, acesso por ID, filtro de origem não sobreponível, ações operacionais, impressão, histórico dedicado completo e capacidade.
+
+Suíte local: 217 aprovados, zero falhas. TypeScript, geração/validação Prisma e build Next.js aprovados. Playwright: três fluxos existentes e um de homologação aprovados; o último agora verifica os cartões reais do dashboard em zero e o histórico de teste preservado. O fixture de homologação também assegura zero impressão mesmo com a configuração de impressão ativa somente no banco descartável. As regressões foram incluídas no CI PostgreSQL/MySQL/MariaDB. Sem deploy, migration ou mutação de dados/credenciais do servidor. Detalhes e limitações em OPERATIONAL-ISOLATION-INCIDENT.md.
+
 Auditoria de preparação Sandbox de 30/12/2026: [relatório atual](CARDAPIO-WEB-SANDBOX-AUDIT.md) e [configuração local](../integrations/cardapio-web/SANDBOX-PREPARATION.md). Banco local separado preparado, chave protegida, credenciais vazias e integração desativada. TypeScript, três schemas/clientes, build, três testes novos e três jornadas Playwright CW aprovados. Pipeline isolado: 31 aprovados. Duas rodadas da suíte completa tiveram 193 aprovações e uma falha de encerramento de arquivo cada, em arquivos diferentes, compatível com a instabilidade Windows já registrada; não se declara suíte completa aprovada. Nenhuma conexão OAuth real, pedido, cobrança ou deploy realizado. Os resultados históricos abaixo permanecem como registro anterior.
 
 Data: 29/12/2026. Base: 86f398d, continuação de CW01 a CW03 iniciada em 13a84d9. Foram implementadas CW04 a CW09 e V114 a V117 no repositório. Nenhum deploy, ativação remota, migração operacional, pedido comercial, mensagem ou cobrança foi realizado. Testes de integração usam fornecedor simulado e SQLite descartável.

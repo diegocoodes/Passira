@@ -2,7 +2,7 @@
 
 O serviço de homologação reutiliza `buildExternalOrder` e `processIntegrationJob`. O pedido é aceito localmente apenas como teste, com origem própria, pagamento ON_RECEIPT/PENDING, conta de cliente nula e nenhum cadastro de cliente operacional. Não passa pelas rotinas de impressão ou aceitação automática. A impressão manual desse tipo de pedido também é bloqueada.
 
-Pedidos de homologação ficam disponíveis na central e no histórico, identificados por sua origem, mas não entram nas métricas comerciais padrão nem no limite de capacidade do restaurante. O dashboard permite seleção explícita dessa origem para análise separada. O rastreamento existente acompanha os estados persistidos sem divulgar os dados de contato na busca pública por número.
+Pedidos de homologação ficam nas consultas dedicadas da seção Homologação, com eventos locais e tentativas de comunicação. Não entram no dashboard, indicadores comerciais, central, cozinha, histórico operacional, CSV, rankings ou limite de capacidade. Os seletores operacionais não oferecem essa origem e os endpoints comuns recusam acesso operacional direto ao ID. O rastreamento existente acompanha os estados persistidos sem divulgar dados de contato na busca pública por número. Detalhes da correção em [OPERATIONAL-ISOLATION-INCIDENT.md](./OPERATIONAL-ISOLATION-INCIDENT.md).
 
 ## Primeiro cenário
 

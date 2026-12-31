@@ -1,12 +1,13 @@
 import { db } from './db';
 import { getCatalog } from './catalog';
+import { operationalOrderWhere } from '@/lib/order-scope';
 
 export async function salesHighlights(now = new Date()) {
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
   const [sales, catalog] = await Promise.all([
     db().orderItem.groupBy({
       by: ['productId'],
-      where: { order: { status: 'completed', completedAt: { gte: since, lte: now } } },
+      where: { order: { ...operationalOrderWhere(), status: 'completed', completedAt: { gte: since, lte: now } } },
       _sum: { quantity: true },
       orderBy: [{ _sum: { quantity: 'desc' } }, { productId: 'asc' }],
     }),

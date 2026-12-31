@@ -4,6 +4,7 @@ import { lockOperation } from './operation-lock';
 import { operationalTransaction } from './transaction';
 import { HttpError } from './auth';
 import { recordLog } from './system-logs';
+import { operationalOrderWhere } from '@/lib/order-scope';
 
 export async function confirmOrderPayment(id: number, input: unknown) {
   const actor = await requirePermission('orders.payment');
@@ -11,7 +12,7 @@ export async function confirmOrderPayment(id: number, input: unknown) {
   const { version } = z.object({ version: z.number().int().positive() }).parse(input);
   return operationalTransaction(async tx => {
     await lockOperation(tx); await assertCurrentPermission(actor, 'orders.payment', tx);
-    const order = await tx.order.findUnique({ where: { id } });
+    const order = await tx.order.findFirst({ where: { id, ...operationalOrderWhere() } });
     if (!order) throw new HttpError(404, 'Pedido não encontrado.');
     if (order.status === 'cancelled') throw new HttpError(409, 'Pedido cancelado não pode receber confirmação de pagamento.');
     if (order.paymentStatus === 'PAID') return { ok: true };

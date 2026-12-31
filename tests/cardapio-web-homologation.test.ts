@@ -63,7 +63,7 @@ before(async()=>{
   for(const [localKey,externalId]of [['CASH',24721],['CREDIT',24742],['DEBIT',24743],['PIX',24744]] as const)await admin(()=>saveMapping({kind:'PAYMENT',localKey,externalId,brandId:null,revision:0}));
   await execute('saveConfig',initialDeliveryRule);
 });
-beforeEach(async()=>{Object.assign(process.env,{CARDAPIO_WEB_ENVIRONMENT:'sandbox',CARDAPIO_WEB_ORDER_SYNC_ENABLED:'false',CARDAPIO_WEB_QUEUE_ENABLED:'false',CARDAPIO_WEB_WEBHOOK_ENABLED:'false'});await db().integrationConnection.update({where:{id:'supervised'},data:{externalStoreId:'13042',syncPaused:true,status:'CONNECTED',enabled:true,nextRetryAt:null,leaseOwner:null,leaseUntil:null}});await changeRule(initialDeliveryRule);await db().integrationJobAttempt.deleteMany();await db().integrationJob.deleteMany();await db().integrationOrder.deleteMany();await db().order.deleteMany();});
+beforeEach(async()=>{Object.assign(process.env,{CARDAPIO_WEB_ENVIRONMENT:'sandbox',CARDAPIO_WEB_ORDER_SYNC_ENABLED:'false',CARDAPIO_WEB_QUEUE_ENABLED:'false',CARDAPIO_WEB_WEBHOOK_ENABLED:'false'});await db().integrationConnection.update({where:{id:'supervised'},data:{externalStoreId:'13042',syncPaused:true,status:'CONNECTED',enabled:true,nextRetryAt:null,leaseOwner:null,leaseUntil:null}});await changeRule(initialDeliveryRule);await db().integrationJobAttempt.deleteMany();await db().integrationJob.deleteMany();await db().integrationOrder.deleteMany();await db().order.deleteMany();await db().automationSettings.update({where:{id:'store'},data:{automaticPrintingEnabled:false}});});
 after(async()=>{await db().$disconnect();await database.cleanup();});
 
 test('homologation quote uses server cents, preserves public delivery and rejects manipulated totals',async()=>{
@@ -80,6 +80,9 @@ test('minimum order and free delivery use existing quote logic and integer round
   const q=await execute('simulate',{...input(),items:[{...cart,quantity:3}]}) as {totalCents:number};assert.equal(q.totalCents,2550);
 });
 test('create is replay safe and invokes no HTTP, print or automatic queue',async t=>{
+  // Misconfiguration in an isolated fixture must not turn test creation into a print job.
+  await db().automationSettings.update({where:{id:'store'},data:{automaticPrintingEnabled:true}});
+  await db().printer.upsert({where:{id:'homologation-simulator'},create:{id:'homologation-simulator',name:'Synthetic simulator without a physical device',connectionType:'SIMULATOR',enabled:true},update:{enabled:true}});
   let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;throw Error('NETWORK_FORBIDDEN');});const data=input(),a=await created(data),b=await created(data);assert.equal(a.id,b.id);assert.equal(calls,0);assert.equal(await db().printJob.count({where:{orderId:a.orderId}}),0);assert.equal(await db().integrationJob.count({where:{integrationOrderId:a.id}}),0);assert.equal((await db().order.findUniqueOrThrow({where:{id:a.orderId}})).source,HOMOLOGATION_SOURCE);
 });
 test('final preview uses real mapper and is redacted; DTO never exposes private flags',async()=>{

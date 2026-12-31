@@ -1,5 +1,13 @@
 # Passira Delivery V1
 
+## Correção do isolamento operacional CW, preparada sem deploy
+
+Branch `fix/cw-homologation-operational-isolation`, base publicada d0dcfa6. A família readOverview/listLegacyOrders, usada pelo dashboard principal, não tinha o filtro de origem que já existia no relatório por período. A correção centraliza a exclusão de CW_HOMOLOGATION e a aplica a contagens, finanças, lucro, rankings, histórico/CSV, central/cozinha, acesso operacional por ID, pagamentos e impressão manual. O histórico dedicado de homologação preserva os registros e agora inclui eventos locais e detalhes das tentativas.
+
+Reprodução isolada: dois fixtures 16/17 pendentes somam 2700 centavos sem o filtro; as consultas corrigidas mostram zero, preservando snapshots completos. Cenários mistos confirmam a contagem e os valores dos pedidos reais. Nenhum pedido publicado foi lido por SQL, alterado, excluído, cancelado ou transmitido. Nenhuma mudança em tokens, vínculos, credenciais, variáveis, dependências ou migrations.
+
+Validação local: 217 testes aprovados, incluindo 10 regressões novas; TypeScript, três schemas Prisma e build aprovados. Quatro fluxos Playwright aprovados. Teste de impressão de homologação repetido com automaticPrintingEnabled=true somente no banco descartável: zero jobs. O módulo de impressão não publicado da pasta original foi preservado e não integra a branch. Workflow dos três conectores inclui as novas regressões. Relatório e roteiro de revisão em docs/integrations/cardapio-web/OPERATIONAL-ISOLATION-INCIDENT.md. Publicação depende de nova autorização.
+
 ## Progresso de desenvolvimento
 
 ### Preparação de homologação Sandbox em 30/12/2026
