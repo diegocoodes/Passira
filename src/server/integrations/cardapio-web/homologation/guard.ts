@@ -52,10 +52,10 @@ export async function verifyDispatch(tx:Prisma.TransactionClient,linkId:string,a
   const data=marker?.data as Record<string,unknown>|undefined;
   const config=await tx.catalogSetting.findUnique({where:{id:configKey(connection.id)}});
   if(!data||link.connectionId!==connection.id||link.merchantReference!==HOMOLOGATION_MERCHANT||link.order.source!==HOMOLOGATION_SOURCE||!link.order.createdByAdminId||data.orderId!==link.orderId||data.connectionId!==connection.id)throw blocked('Pedido sem origem de homologação comprovada.');
-  if(!config||data.configHash!==hash(config.data)||data.orderVersion!==link.order.version||data.actorId!==approval.actor.id||data.session!==hash(approval.sessionReference)||data.eventType!==approval.eventType||data.payloadHash!==approval.hash||hash(payload)!==approval.hash||typeof data.expiresAt!=='string'||!Number.isFinite(Date.parse(data.expiresAt))||Date.parse(data.expiresAt)<=Date.now())throw blocked('A simulação expirou ou mudou. Confira novamente o pedido e confirme o novo payload.');
+  if(approval.eventType==='CREATE'&&(!config||data.configHash!==hash(config.data))||data.orderVersion!==link.order.version||data.actorId!==approval.actor.id||data.session!==hash(approval.sessionReference)||data.eventType!==approval.eventType||data.payloadHash!==approval.hash||hash(payload)!==approval.hash||typeof data.expiresAt!=='string'||!Number.isFinite(Date.parse(data.expiresAt))||Date.parse(data.expiresAt)<=Date.now())throw blocked('A simulação expirou ou mudou. Confira novamente o pedido e confirme o novo payload.');
   if(approval.eventType==='CREATE'){
     if(data.bindings!==await bindingFingerprint(tx,connection.id))throw blocked('O catálogo ou os vínculos mudaram após a simulação.');
-    const rule=config.data as {enabled:boolean;neighborhood:string;city:string;state:string;deliveryFeeCents:number;minimumOrderCents:number;freeDeliveryThresholdCents:number|null;estimatedMinutes:number};
+    const rule=config!.data as {enabled:boolean;neighborhood:string;city:string;state:string;deliveryFeeCents:number;minimumOrderCents:number;freeDeliveryThresholdCents:number|null;estimatedMinutes:number};
     if(!rule.enabled)throw blocked('Entrega de teste indisponível.');
     const items=await tx.orderItem.findMany({where:{orderId:link.orderId}});
     const customer=link.order.customer as {neighborhood:string};
