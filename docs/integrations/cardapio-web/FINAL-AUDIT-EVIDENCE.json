@@ -147,5 +147,27 @@
     }
   },
   "realOrdersTransmittedInThisTask": 0,
-  "productionPublicationReady": false
+  "productionPublicationReady": false,
+  "postPublicationLocalDryRun": {
+    "executed": true,
+    "service": "homologationOperation and buildExternalOrder",
+    "publicCatalogProducts": 192,
+    "publicCatalogVariants": 289,
+    "externalCatalogSource": "Authenticated read-only CW MCP",
+    "externalCapturedAt": "2026-12-31T15:01:03.020Z",
+    "externalProductCount": 3,
+    "disposableDatabase": true,
+    "syntheticIdentitySessionContact": true,
+    "mainDatabaseWrites": 0,
+    "tokensCopied": 0,
+    "networkAttemptsAfterCapture": 0,
+    "dispatchJobsCreated": 0,
+    "printJobsCreated": 0,
+    "subtotalCents": 850,
+    "deliveryCents": 500,
+    "totalCents": 1350,
+    "paymentMethodId": 24721,
+    "realOrderIdSelected": null,
+    "result": "APPROVED_LOCALLY_NOT_REAL_HOMOLOGATION"
+  }
 }

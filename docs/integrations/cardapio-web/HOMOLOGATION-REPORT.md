@@ -130,3 +130,11 @@ O cenário de 850 + 500 = 1350 centavos está preparado e passou pelo mapper em 
 Foi solicitado ao operador que abra a seção Homologação em sua sessão, confira Conectado/Sandbox/13042 e flags, atualize o snapshot, salve somente a regra privada, preencha dados controlados diretamente no formulário e use Simular orçamento, Criar pedido de homologação e Simular payload final. A resposta sanitizada deve trazer id, orderId e payload com total 13,50, CASH 24721, PENDING, sem troco. Não clicar em Confirmar envio. Qualquer divergência bloqueia a sequência.
 
 A liberação de um único POST exige que a simulação real seja apresentada ao responsável e receba uma aprovação específica posterior. A autorização de publicação não autoriza envio. Se o catálogo ou a aprovação de cinco minutos expirar, atualizar o snapshot e simular novamente, preservando o mesmo pedido sem recriá-lo desnecessariamente.
+
+### Simulação isolada executada depois da publicação
+
+Executada em 31/12/2026 após o deploy d0dcfa6, usando os mesmos serviços `homologationOperation` e `buildExternalOrder`, o catálogo público atual de 192 produtos/289 variantes e uma consulta MCP autenticada atual do catálogo CW (três produtos). Banco SQLite novo e descartável; administrador, sessão, estado da conexão e contato/endereço são sintéticos. Nenhum token foi copiado ou criado.
+
+Resultado: subtotal 850, entrega 500, total 1350 centavos; Coca 68223, quantidade 1, opções vazias; CASH 24721, pagamento pendente, sem change_for. Schema de criação aprovado. Após capturar as fontes de leitura, todas as chamadas de rede foram proibidas: zero tentativas adicionais, zero jobs de envio e zero jobs de impressão. O catálogo público e o banco principal não receberam gravações.
+
+Artefato sanitizado: `test-results/published-first-order-dryrun.json`, ignorado pelo Git. Seus identificadores pertencem somente ao banco local descartável e não selecionam um pedido real. Este resultado é **APROVADO LOCALMENTE**, não comprova uma simulação autenticada na aplicação principal nem uma transmissão real. O preparo no servidor continua aguardando a sessão do operador e os dados controlados.
