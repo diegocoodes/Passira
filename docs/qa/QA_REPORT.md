@@ -6,6 +6,8 @@ Detalhes atuais em [FINAL-HOMOLOGATION](../integrations/cardapio-web/FINAL-HOMOL
 
 Reexecução diagnóstica Windows com reporter TAP: 36 testes de homologação aprovados, zero falhas, runnerStatus=0, signal=null. A suíte completa anterior continua registrada como falha de processo, não é apagada por essa aprovação isolada. Playwright final: quatro fluxos aprovados e cinco larguras sem overflow. CI inicial detectou erro MySQL 1295 no CREATE TRIGGER do fixture: corrigido exclusivamente no teste usando o protocolo de texto do driver instalado, após validar o nome aleatório do banco descartável. O trigger de falha não existe na aplicação nem em migrations.
 
+Código final 0db5b35 aprovado no [CI 53036306880](https://github.com/diegocoodes/Passira/actions/runs/53036306880): 251 testes de aplicação, 72 execuções de sistema e 138 de homologação/isolamento nos três conectores, quatro fluxos de navegador, total 465 execuções aprovadas e zero falhas finais. TypeScript, Prisma, build Next.js e build:hostinger com MariaDB descartável aprovados. PR adicional #5 em rascunho; PR #4 ainda depende do MCP Node.js/backup para sua publicação autorizada. Nenhuma implantação Hostinger nem transmissão externa realizada nesta rodada.
+
 ## Regressão do isolamento CW, correção ainda não publicada
 
 `tests/cw-operational-isolation.test.ts`: dez testes novos em banco/schema descartável, reproduzindo o cenário sintético 16/17 sem tocar nos registros do servidor. Cobrem dashboard principal e legado, valores registrados/confirmados/a receber, faturamento, custos/lucro, rankings, todas as origens reais, central/cozinha, histórico e CSV paginados, acesso por ID, filtro de origem não sobreponível, ações operacionais, impressão, histórico dedicado completo e capacidade.
