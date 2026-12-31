@@ -96,3 +96,37 @@ Resumo sanitizado da simulação local executada pelo mapper, sem autorização 
 Este recorte contém marcadores e metadados de relatório; não é um corpo pronto para POST. O backend gerará os identificadores e o payload integral depois da criação controlada, com dados aprovados. Não existe pedido real selecionado nesta sessão.
 
 **Já podemos clicar em Publicação Pronta para Produção? NÃO.** OAuth e consultas já têm evidência real; criação, estados, webhook, cancelamento e recuperação ainda exigem o ciclo real aprovado. Nenhuma aprovação local é usada como substituta.
+
+## Publicação principal autorizada e concluída
+
+O responsável autorizou explicitamente a publicação controlada da PR #3, condicionada à aprovação do CI mais recente. Foram conferidos os runs finais de push 52984919421 e PR 52984927851, ambos aprovados no head e358bea, antes de remover Draft e fazer o merge exclusivo. A main não tinha alterações posteriores a 97eb75e.
+
+| Verificação | Resultado |
+| --- | --- |
+| Commit anterior principal | 97eb75e |
+| PR | #3, Draft removido após validações, MERGED |
+| Commit publicado principal | d0dcfa6007de80c69f5054b4ff092982dc2c637d |
+| Merge | Squash exclusivo da tarefa, 42 arquivos; sem merge da branch sandbox |
+| Deploy Hostinger | 01a2cc97-e609-7466-89eb-985dd0b42d4b, completed |
+| Banco | Health 200, database connected; 12 migrations existentes, nenhuma pendente e nenhuma nova |
+| CI da main publicada | [52985550038](https://github.com/diegocoodes/Passira/actions/runs/52985550038), aprovado nos dois jobs |
+| Site, checkout e login | HTTP 200 após o deploy |
+| Catálogo público | 192 produtos, 289 variantes, 18 categorias; Coca Zero ativa, 850 centavos |
+| Callback vazio | HTTP 400, CARDAPIO_WEB_INVALID_CALLBACK; nenhum início de autorização |
+| Painel sem sessão | 307 para login; não usado como prova de funcionamento autenticado |
+| Endpoint novo sem sessão | 401; rota publicada e protegida |
+| Variáveis | As mesmas 18 chaves preservadas; nenhum valor lido ou substituído pelo MCP |
+| Credenciais, tokens e vínculos | Nenhuma operação de alteração/revogação/desconexão executada; confirmação administrativa atual depende da sessão do operador |
+| Logs | Nenhum novo erro 500/1267 nos registros estruturados retornados; a ferramenta pode omitir linhas fora do formato |
+| Sandbox independente | Permanece em ac1f001; nenhuma alteração após a autorização da publicação principal |
+| Rollback | Não necessário nas verificações executadas; dados não foram restaurados ou apagados |
+
+As flags existentes não foram alteradas. O despacho supervisionado exige orders=false, queue=false, webhooks=false, política pausada, ambiente sandbox e merchant 13042, inclusive na checagem transacional imediatamente anterior ao POST. A impressão de pedidos de homologação é bloqueada. Nenhum pedido foi transmitido nesta etapa.
+
+### Primeiro pedido após a publicação
+
+O cenário de 850 + 500 = 1350 centavos está preparado e passou pelo mapper em testes isolados. **Não existe comprovação de criação/simulação autenticada desse pedido no banco principal nesta entrega.** Não havia sessão administrativa principal disponível para o agente, e telefone/endereço/coordenadas controlados não foram fornecidos. Não foi criado pedido fictício na aplicação publicada para contornar essa limitação.
+
+Foi solicitado ao operador que abra a seção Homologação em sua sessão, confira Conectado/Sandbox/13042 e flags, atualize o snapshot, salve somente a regra privada, preencha dados controlados diretamente no formulário e use Simular orçamento, Criar pedido de homologação e Simular payload final. A resposta sanitizada deve trazer id, orderId e payload com total 13,50, CASH 24721, PENDING, sem troco. Não clicar em Confirmar envio. Qualquer divergência bloqueia a sequência.
+
+A liberação de um único POST exige que a simulação real seja apresentada ao responsável e receba uma aprovação específica posterior. A autorização de publicação não autoriza envio. Se o catálogo ou a aprovação de cinco minutos expirar, atualizar o snapshot e simular novamente, preservando o mesmo pedido sem recriá-lo desnecessariamente.

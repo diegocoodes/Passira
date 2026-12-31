@@ -54,8 +54,8 @@
     }
   ],
   "ci": {
-    "run": "https://github.com/diegocoodes/Passira/actions/runs/52983821522",
-    "commit": "246176898aa2e93f5fbfd3a495312f03353610d5",
+    "run": "https://github.com/diegocoodes/Passira/actions/runs/52985550038",
+    "commit": "d0dcfa6007de80c69f5054b4ff092982dc2c637d",
     "conclusion": "success",
     "applicationTests": 207,
     "systemTests": {
@@ -70,7 +70,9 @@
     },
     "playwrightTests": 4,
     "totalExecutions": 364,
-    "migrationsNew": 0
+    "migrationsNew": 0,
+    "preMergePush": "https://github.com/diegocoodes/Passira/actions/runs/52984919421",
+    "preMergePr": "https://github.com/diegocoodes/Passira/actions/runs/52984927851"
   },
   "windows": {
     "assertionsPassed": 207,
@@ -79,7 +81,7 @@
     "newHomologationPassed": 27
   },
   "main": {
-    "commit": "97eb75e10cb6231eb8af544f7db09cad51e3d3a8",
+    "commit": "d0dcfa6007de80c69f5054b4ff092982dc2c637d",
     "siteHttp": 200,
     "checkoutHttp": 200,
     "emptyCallbackHttp": 400,
@@ -87,7 +89,25 @@
     "administrativeConnectionStatus": "Previously confirmed by operator; no valid main admin session available to agent",
     "localProducts": 192,
     "localVariants": 289,
-    "localCategories": 18
+    "localCategories": 18,
+    "previousCommit": "97eb75e10cb6231eb8af544f7db09cad51e3d3a8",
+    "deployment": "completed",
+    "buildUuid": "01a2cc97-e609-7466-89eb-985dd0b42d4b",
+    "databaseHealth": "connected",
+    "databaseMigrationsPending": 0,
+    "variableNamesPreserved": true,
+    "variableCount": 18,
+    "environmentValuesRead": false,
+    "oauthTokensChangedByAgent": false,
+    "adminPanelAuthenticatedVerification": "pending operator session",
+    "homologationRouteWithoutSessionHttp": 401,
+    "firstHomologationOrder": "pending controlled contact/address and operator simulation",
+    "requestedRealOrderTotalCents": 1350,
+    "backup": {
+      "available": true,
+      "createdAt": "2026-12-31T02:46:08Z",
+      "restoreRehearsed": false
+    }
   },
   "sandbox": {
     "targetCommit": "ac1f00102db262666f5a901f0ecb53e8aab2a1d3",
